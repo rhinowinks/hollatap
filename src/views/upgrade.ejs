@@ -48,7 +48,7 @@
       <div class="card-box"><h3>Websites</h3><p class="small muted">Fast, mobile-friendly business websites with WhatsApp built in, made to bring in enquiries. We handle the domain, hosting, business email and updates for you.</p></div>
     </div>
     <form method="post" action="/enquiry" class="card-box more-form">
-      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="_csrf" value="<%= csrf %>"><%- include('partials/antibot') %>
       <h3>Talk to us</h3>
       <div class="field"><label for="ep">Interested in:</label><select id="ep" name="product" required><option>AI Agents &amp; Trainings</option><option>rhinoRETAIL</option><option>RhinoVMS</option><option>rhinoEVENTS</option><option>Website</option></select></div>
       <div class="field"><label for="en">Name</label><input id="en" name="name" type="text" maxlength="120" required value="<%= user ? (user.name || '') : '' %>"></div>

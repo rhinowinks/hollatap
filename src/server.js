@@ -89,6 +89,7 @@ app.use((req, res, next) => {
   next();
 });
 app.use(csrf);
+app.use(require('./lib/antibot').locals);
 
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: config.env === 'test' ? 500 : 20, standardHeaders: true, legacyHeaders: false, skip: (req) => req.method !== 'POST' });
 app.use(['/login', '/verify', '/signup', '/forgot-password', '/reset-password'], authLimiter);

@@ -16,7 +16,7 @@
     <div class="card-box">
       <%- include('partials/google-btn', { gLabel: 'Sign up with Google' }) %>
       <form method="post" action="/signup">
-        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <input type="hidden" name="_csrf" value="<%= csrf %>"><%- include('partials/antibot') %>
         <div class="field"><label for="em">Your email address</label><input id="em" name="email" type="email" required autocomplete="email" value="<%= tab === 'personal' ? email : '' %>" placeholder="name@gmail.com"></div>
         <div class="field"><label for="ind">What kind of business are you in? <span class="hint">(optional)</span></label>
           <select id="ind" name="industry"><option value="">Choose…</option><% industries.forEach(i => { %><option><%= i %></option><% }) %></select></div>
@@ -34,7 +34,7 @@
     <p class="muted">Create the admin login for your company. You'll log in with a username and password, and we'll also send a code to your email each time, so nobody else can get in.</p>
     <% if (tab === 'company' && error) { %><div class="flash error" role="alert"><%= error %></div><% } %>
     <form method="post" action="/signup/company" class="card-box">
-      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="_csrf" value="<%= csrf %>"><%- include('partials/antibot') %>
       <div class="field"><label for="cem">Your work email</label>
         <input id="cem" name="email" type="email" required autocomplete="email" value="<%= tab === 'company' ? email : '' %>" placeholder="name@yourcompany.com" <%= li ? 'readonly' : '' %>>
         <span class="hint">Use your company email so staff and customers trust the verified badge.</span></div>

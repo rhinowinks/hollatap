@@ -6,7 +6,7 @@
   <% } %>
   <p class="muted">Type your username or work email. We'll email you a code, then you choose a new password.</p>
   <form method="post" action="/forgot-password" class="card-box">
-    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="_csrf" value="<%= csrf %>"><%- include('partials/antibot') %>
     <div class="field"><label for="em">Username or work email</label><input id="em" name="email" type="text" required autocomplete="username"></div>
     <button class="btn primary big" type="submit">Email me a code</button>
   </form>

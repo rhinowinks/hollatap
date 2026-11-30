@@ -40,11 +40,13 @@ class Client {
     const r = await this.get(url);
     const m = r.text.match(/name="_csrf" value="([^"]+)"/);
     assert(m, `no csrf on ${url} (status ${r.status})`);
+    const t = r.text.match(/name="_t" value="([^"]+)"/);
+    this.antibot = t ? t[1] : null;
     return m[1];
   }
   async post(url, fields, from) {
     const token = await this.csrf(from || url);
-    const p = new URLSearchParams({ _csrf: token, ...fields });
+    const p = new URLSearchParams({ _csrf: token, ...(this.antibot ? { _t: this.antibot } : {}), ...fields });
     return this.req('POST', url, p.toString(), { 'content-type': 'application/x-www-form-urlencoded' });
   }
   async postMultipart(url, fields, from, file) {
@@ -431,6 +433,24 @@ async function pngLogo() {
     assert(!(await db('users').where({ email: 'friend@example.com' }).first()));
     assert(!(await db('cards').where({ id: fcard.id }).first()));
     ok('account deletion removes user and cards');
+
+    // Anti-bot: honeypot, missing token and link spam are refused; real forms still work.
+    const bot = new Client();
+    const enqBefore = (await db('enquiries').count('* as n').first()).n;
+    r = await bot.post('/enquiry', { product: 'RhinoVMS', name: 'Bot', email: 'bot@spam.example', message: 'hi', hpv_note: 'http://spam.example' }, '/upgrade');
+    assert.strictEqual(r.status, 302, 'honeypot bot gets a fake success');
+    r = await bot.post('/enquiry', { product: 'RhinoVMS', name: 'Spammer', email: 'spam@spam.example', message: 'see http://a.example and http://b.example' }, '/upgrade');
+    assert.strictEqual(r.status, 400, 'link spam refused');
+    const tok = await bot.csrf('/signup');
+    r = await bot.req('POST', '/signup', new URLSearchParams({ _csrf: tok, email: 'notoken@example.com' }).toString(), { 'content-type': 'application/x-www-form-urlencoded' });
+    assert.strictEqual(r.status, 400, 'form posted without the page token is refused');
+    assert.strictEqual((await db('enquiries').count('* as n').first()).n, enqBefore, 'no bot enquiry stored');
+    assert(!(await db('users').where({ email: 'notoken@example.com' }).first()));
+    for (const page of ['/login', '/signup', '/forgot-password', '/for-teams', '/upgrade']) {
+      const html = (await new Client().get(page)).text;
+      assert(html.includes('name="hpv_note"') && html.includes('name="_t"'), `anti-bot fields on ${page}`);
+    }
+    ok('anti-bot: honeypot, token and link checks on public forms');
 
     console.log('\nAll smoke tests passed.');
   } catch (e) {

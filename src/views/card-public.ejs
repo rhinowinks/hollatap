@@ -7,7 +7,7 @@
   <section class="leadform card-box" id="share-back" aria-labelledby="sb-title">
     <h2 id="sb-title" style="font-size:20px">Share your details with <%= card.full_name.split(' ')[0] %></h2>
     <form method="post" action="/<%= card.slug %>/lead">
-      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="_csrf" value="<%= csrf %>"><%- include('partials/antibot') %>
       <div class="field"><label for="ln">Your name</label><input id="ln" name="name" type="text" required maxlength="120" autocomplete="name"></div>
       <div class="field"><label for="le">Email</label><input id="le" name="email" type="email" maxlength="254" autocomplete="email"></div>
       <div class="field"><label for="lp">Phone</label><input id="lp" name="phone" type="tel" maxlength="40" autocomplete="tel"></div>
