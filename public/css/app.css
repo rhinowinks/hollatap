@@ -113,6 +113,7 @@ hr{border:none;border-top:1px solid var(--border);margin:28px 0}
 .hc-save:hover{text-decoration:none;filter:brightness(1.05)}
 .hc-secondary{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .hc-secondary a,.hc-secondary button{min-height:46px;border-radius:12px;border:1.5px solid var(--border);background:#fff;color:var(--navy);font:inherit;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;cursor:pointer}
+.hc-secondary svg{flex:none;width:18px;height:18px;stroke:#25D366}
 .hc-links{padding:0 24px 8px;display:grid;gap:8px}
 .hc-links a{display:block;text-align:center;border-radius:12px;padding:12px;background:var(--sand);color:var(--navy);font-weight:700;text-decoration:none}
 .hc-bio{padding:0 24px 10px;color:var(--slate);font-size:15px}

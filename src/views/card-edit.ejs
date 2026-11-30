@@ -35,7 +35,7 @@
         <button class="btn small" type="button" id="add-link">Add link</button>
       </fieldset>
       <div class="field"><label for="f_slug">Your card's web address</label>
-        <div style="display:flex;align-items:center;gap:6px"><span class="muted small"><%= config.baseUrl.replace(/^https?:\/\//,'') %>/</span><input id="f_slug" name="slug" type="text" maxlength="40" pattern="[a-z0-9-]{3,40}" value="<%= card.slug || '' %>" placeholder="your-name"></div></div>
+        <div style="display:flex;align-items:center;gap:6px"><span class="muted small"><%= config.baseUrl.replace(/^https?:\/\//,'') %>/</span><input id="f_slug" name="slug" type="text" maxlength="40" pattern="[a-z0-9\-]{3,40}" value="<%= card.slug || '' %>" placeholder="your-name"></div></div>
       <fieldset class="field" style="border:none;padding:0">
         <legend style="font-weight:700;font-size:14px;margin-bottom:6px">When someone scans or taps <% if (plan === 'free') { %><span class="badge orange">Pro</span><% } %></legend>
         <select name="mode" id="f_mode" <%= plan === 'free' ? 'disabled' : '' %>><% MODES.forEach(m => { %><option value="<%= m.id %>" <%= card.mode === m.id ? 'selected' : '' %>><%= m.name %></option><% }) %></select>

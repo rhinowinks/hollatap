@@ -38,7 +38,12 @@ const can = (user, what) => { const r = roleOf(user); return !!(r && CAN[r].incl
 
 // ---------- keep contacts in step with the rest of HollaTap ----------
 async function upsertFromUser(u, conn = db) {
-  const existing = await conn('crm_contacts').where({ user_id: u.id }).first();
+  let existing = await conn('crm_contacts').where({ user_id: u.id }).first();
+  // Someone who enquired before signing up already has a contact: link it rather than make a second one.
+  if (!existing && u.email) {
+    existing = await conn('crm_contacts').whereNull('user_id').where({ email: u.email.toLowerCase() }).first();
+    if (existing) await conn('crm_contacts').where({ id: existing.id }).update({ user_id: u.id });
+  }
   const paid = (u.plan === 'pro' || u.plan === 'team') && u.plan_expires_at && new Date(u.plan_expires_at) > new Date();
   if (existing) {
     const patch = { email: u.email, updated_at: new Date() };
