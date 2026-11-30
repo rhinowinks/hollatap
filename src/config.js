@@ -10,7 +10,8 @@ const config = {
   company: env('COMPANY_NAME', 'Rhinowinks LLC'),
   supportEmail: env('SUPPORT_EMAIL', 'global@hollatap.com'),
   adminEmails: env('ADMIN_EMAILS', 'global@hollatap.com').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean),
-  whatsappNumber: env('WHATSAPP_NUMBER', ''), // e.g. 2348012345678
+  whatsappNumber: env('WHATSAPP_NUMBER', '2349047363235'), // wa.me format, no +
+  supportPhone: env('SUPPORT_PHONE', '+234 904 736 3235'),
   sessionSecret: env('SESSION_SECRET', 'dev-only-change-me-please-0123456789'),
   databaseUrl: env('DATABASE_URL', ''),
   sqliteFile: env('SQLITE_FILE', './data/hollatap.sqlite'),
