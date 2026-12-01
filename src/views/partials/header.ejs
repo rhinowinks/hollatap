@@ -12,6 +12,7 @@
       <% } else { %>
         <a href="/for-teams">For companies</a>
         <a class="nav-opt" href="/upgrade">Pricing</a>
+        <a class="nav-opt" href="<%= config.demoBookingUrl %>" target="_blank" rel="noopener">Book a demo</a>
         <a href="/login">Log in</a>
         <a class="btn primary small" href="/signup">Sign up free</a>
       <% } %>
@@ -35,7 +36,8 @@
             <a href="/for-teams">For companies</a>
             <a href="/upgrade">Pricing</a>
             <a href="/instant">Instant Card</a>
-            <a href="/demo">Live demo</a>
+            <a href="<%= config.demoBookingUrl %>" target="_blank" rel="noopener">Book a demo</a>
+            <a href="/demo">Sample card</a>
             <a href="/login/company">Company admin log in</a>
           <% } %>
         </div>

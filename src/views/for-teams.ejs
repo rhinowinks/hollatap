@@ -9,6 +9,7 @@
       <p class="h-sub">Set your company design once. Invite staff from a spreadsheet. Everyone gets a card with your logo and a verified badge, and when someone leaves, you switch their card off.</p>
       <div class="t-cta">
         <a class="btn primary" href="/signup/company">Set up my team</a>
+        <a class="btn ghost-light" href="<%= config.demoBookingUrl %>" target="_blank" rel="noopener">Book a demo</a>
         <a class="btn ghost-light" href="<%= wa %>" target="_blank" rel="noopener">Get a quote on WhatsApp</a>
       </div>
       <p class="h-alt">From <%= naira(P.teamSeat50) %> per staff a year. Tap cards included for teams of <%= P.teamCardIncludedFrom %> or more.</p>
@@ -83,6 +84,7 @@
         <li>We set it up and onboard your staff for you</li>
         <li>Invoice billing, data processing agreement and a named contact</li>
       </ul>
+      <a class="btn ghost-light" href="<%= config.demoBookingUrl %>" target="_blank" rel="noopener">Book a demo call</a>
       <a class="btn ghost-light" href="<%= wa %>" target="_blank" rel="noopener">Chat on WhatsApp instead</a>
     </div>
     <form method="post" action="/enquiry" class="card-box t-ent-form">

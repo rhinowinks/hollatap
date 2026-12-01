@@ -12,6 +12,7 @@ const config = {
   adminEmails: env('ADMIN_EMAILS', 'global@hollatap.com').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean),
   whatsappNumber: env('WHATSAPP_NUMBER', '2349047363235'), // wa.me format, no +
   supportPhone: env('SUPPORT_PHONE', '+234 904 736 3235'),
+  demoBookingUrl: env('DEMO_BOOKING_URL', 'https://calendly.com/rhinowinks/demo-booking'),
   sessionSecret: env('SESSION_SECRET', 'dev-only-change-me-please-0123456789'),
   databaseUrl: env('DATABASE_URL', ''),
   sqliteFile: env('SQLITE_FILE', './data/hollatap.sqlite'),
