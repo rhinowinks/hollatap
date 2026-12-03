@@ -6,6 +6,13 @@
 <meta name="robots" content="noindex, nofollow">
 <title><%= title %> | HollaTap Team Portal</title>
 <link rel="icon" href="/brand/favicon.ico">
+<link rel="manifest" href="/portal.webmanifest">
+<meta name="theme-color" content="#0F1B2D">
+<link rel="apple-touch-icon" href="/brand/app-icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HollaTap Team">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/portal.css?v=<%= v %>">
@@ -38,6 +45,7 @@
       <a href="/admin/staff">Staff &amp; roles</a><a href="/admin/audit">Activity log</a><a href="/admin/settings">Settings &amp; demo data</a>
     </div></details><% } %>
     <div class="pwho">
+      <button class="pbtn sm install-btn" type="button" id="install-btn" hidden>Install app</button>
       <button class="theme-btn" type="button" id="theme-btn" aria-label="Switch light or dark">☀</button>
       <span>Signed in as <b><%= R === 'owner' ? 'Owner' : R === 'sales' ? 'Sales' : 'Support' %></b></span>
       <a href="/dashboard" class="small">My cards</a>

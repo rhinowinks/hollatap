@@ -186,3 +186,11 @@ table.pt{width:100%;border-collapse:collapse;font-size:14px}
   .bar{grid-template-columns:100px 1fr 80px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* install app */
+.install-btn[hidden]{display:none}
+.install-box{background:#0F1B2D;border:1px solid rgba(255,255,255,.12)}
+.install-box p{font-style:normal;color:#C9D1DC;line-height:1.55}
+.install-box b{color:#fff}
+.install-box button{background:#FF5A1F;color:#0F1B2D}
+@media (display-mode: standalone){.install-btn{display:none!important}}

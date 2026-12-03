@@ -125,4 +125,37 @@
   document.querySelectorAll('.dcard select[name="stage"]').forEach(function (sel) {
     sel.addEventListener('change', function () { sel.form.submit(); });
   });
+
+  // Install as an app (no app store): service worker + install button.
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('/portal-sw.js').catch(function () {}); });
+  }
+  (function () {
+    var btn = document.getElementById('install-btn');
+    var help = document.getElementById('install-help');
+    if (!btn) return;
+    var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    if (standalone) return;
+    var deferred = null;
+    var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    function showHelp(which) {
+      if (!help) return;
+      document.getElementById('install-ios').hidden = which !== 'ios';
+      document.getElementById('install-other').hidden = which === 'ios';
+      help.hidden = false;
+    }
+    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; btn.hidden = false; });
+    window.addEventListener('appinstalled', function () { btn.hidden = true; deferred = null; });
+    if (ios) btn.hidden = false;
+    btn.addEventListener('click', function () {
+      if (deferred) {
+        deferred.prompt();
+        deferred.userChoice.finally(function () { deferred = null; });
+      } else {
+        showHelp(ios ? 'ios' : 'other');
+      }
+    });
+    var close = document.getElementById('install-close');
+    if (close) close.addEventListener('click', function () { help.hidden = true; });
+  })();
 })();
