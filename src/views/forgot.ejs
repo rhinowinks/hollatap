@@ -8,7 +8,8 @@
   <form method="post" action="/forgot-password" class="card-box">
     <input type="hidden" name="_csrf" value="<%= csrf %>"><%- include('partials/antibot') %>
     <div class="field"><label for="em">Username or work email</label><input id="em" name="email" type="text" required autocomplete="username"></div>
-    <button class="btn primary big" type="submit">Email me a code</button>
+    <%- include('partials/humancheck', { hcId: 'hc1' }) %>
+      <button class="btn primary big" type="submit">Email me a code</button>
   </form>
   <p class="auth-switch"><a href="/login/company">Back to company log in</a></p>
 </div></div></div></section>

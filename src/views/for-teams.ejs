@@ -98,6 +98,7 @@
       <div class="field"><label for="xp">Phone or WhatsApp</label><input id="xp" name="phone" type="tel" maxlength="40"></div>
       <div class="field"><label for="xc">Company</label><input id="xc" name="company" type="text" maxlength="160" required></div>
       <div class="field"><label for="xm">How many staff, and anything else we should know?</label><textarea id="xm" name="message" maxlength="2000" placeholder="For example: 350 staff across Lagos and Abuja"></textarea></div>
+      <%- include('partials/humancheck', { hcId: 'hc6' }) %>
       <button class="btn primary big" type="submit">Request my quote</button>
     </form>
   </div>

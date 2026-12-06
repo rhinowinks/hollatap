@@ -120,7 +120,7 @@ router.post('/login', antibot.check({ minMs: 1000 }), async (req, res) => {
   res.redirect('/verify');
 });
 
-router.post('/signup', antibot.check({ minMs: 1500 }), async (req, res) => {
+router.post('/signup', antibot.check({ minMs: 1500, human: true }), async (req, res) => {
   const email = cleanEmail(req.body.email);
   const keep90 = req.body.keep === 'on';
   if (!email) return res.status(400).render('signup', { active: 'personal', title: 'Create your free account', email: req.body.email || '', error: 'Type your email address, for example name@gmail.com.', notice: null, industries: INDUSTRIES, google: config.googleEnabled });
@@ -135,7 +135,7 @@ router.post('/signup', antibot.check({ minMs: 1500 }), async (req, res) => {
 
 // ---------- company admins: username + password, then an email code ----------
 
-router.post('/signup/company', antibot.check(), async (req, res) => {
+router.post('/signup/company', antibot.check({ human: true }), async (req, res) => {
   const loggedIn = !!req.user;
   const email = loggedIn ? req.user.email : cleanEmail(req.body.email);
   const username = cleanUsername(req.body.username);
@@ -167,7 +167,7 @@ router.post('/login/company', antibot.check({ minMs: 1000 }), async (req, res) =
   res.redirect('/verify');
 });
 
-router.post('/forgot-password', antibot.check({ minMs: 1500 }), async (req, res) => {
+router.post('/forgot-password', antibot.check({ minMs: 1500, human: true }), async (req, res) => {
   const id = String(req.body.email || '').trim().toLowerCase();
   const user = id ? await db('users').where(id.includes('@') ? { email: id } : { username: id }).first() : null;
   // Same answer either way, so nobody can test which emails have accounts.

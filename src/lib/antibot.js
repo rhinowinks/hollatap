@@ -26,12 +26,30 @@ function verdict(body, minMs = MIN_MS) {
   return null;
 }
 
+// Human check: a small sum written in words ("three plus four"), answered with a number.
+// The answer is never in the page: the form carries a signed timestamp and a hash of the answer.
+const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+const hsign = (ts, ans) => crypto.createHmac('sha256', config.sessionSecret).update(`human:${ts}:${ans}`).digest('base64url').slice(0, 22);
+function humanQuestion() {
+  const a = 1 + crypto.randomInt(9), b = 1 + crypto.randomInt(9);
+  const ts = Date.now();
+  return { q: `${WORDS[a]} plus ${WORDS[b]}`, t: `${ts}.${hsign(ts, a + b)}` };
+}
+function humanOk(body) {
+  const ans = String((body && body.hc_answer) || '').trim();
+  const [ts, sig] = String((body && body.hc_t) || '').split('.');
+  if (!/^\d{1,2}$/.test(ans) || !ts || !sig) return false;
+  if (Date.now() - Number(ts) > MAX_MS) return false;
+  return sig === hsign(ts, Number(ans));
+}
+
 let blocked = 0;
 
 // Puts a fresh token on every page so forms can include partials/antibot.
 function locals(req, res, next) {
   res.locals.antibotField = FIELD;
   res.locals.antibotToken = token();
+  res.locals.human = humanQuestion();
   next();
 }
 
@@ -39,7 +57,12 @@ function locals(req, res, next) {
 // opts.minMs: shorter wait for forms a browser may autofill (log in).
 function check(opts = {}) {
   return (req, res, next) => {
-    const why = verdict(req.body, opts.minMs);
+    let why = verdict(req.body, opts.minMs);
+    if (!why && opts.human && !humanOk(req.body)) {
+      blocked += 1;
+      console.warn(`[antibot] human check failed ${req.method} ${req.path} ip=${req.ip} total=${blocked}`);
+      return res.status(400).render('error', { title: 'Please try the human check again', message: 'The answer to the quick human check did not match. Go back, type the answer as a number (for example, three plus four = 7), and send it again.' });
+    }
     if (!why) return next();
     blocked += 1;
     console.warn(`[antibot] blocked ${req.method} ${req.path} (${why}) ip=${req.ip} total=${blocked}`);
@@ -51,4 +74,4 @@ function check(opts = {}) {
   };
 }
 
-module.exports = { locals, check, verdict, FIELD, stats: () => ({ blocked }) };
+module.exports = { locals, check, verdict, humanOk, humanQuestion, FIELD, stats: () => ({ blocked }) };

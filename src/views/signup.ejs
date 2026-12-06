@@ -22,7 +22,8 @@
           <select id="ind" name="industry"><option value="">Choose…</option><% industries.forEach(i => { %><option><%= i %></option><% }) %></select></div>
         <div class="field"><label class="check"><input type="checkbox" name="marketing_opt_in"> <span>Send me occasional tips and offers from HollaTap and Rhinowinks. Unsubscribe any time.</span></label></div>
         <%- include('partials/keep') %>
-        <button class="btn primary big" type="submit">Email me a code</button>
+        <%- include('partials/humancheck', { hcId: 'hc3' }) %>
+      <button class="btn primary big" type="submit">Email me a code</button>
         <p class="tiny muted" style="margin:12px 0 0">By continuing you agree to the <a href="/terms">terms</a> and <a href="/privacy">privacy notice</a>.</p>
       </form>
     </div>
@@ -43,6 +44,7 @@
       <div class="field"><label for="pw2">Type the password again</label><input id="pw2" name="password2" type="password" required minlength="8" autocomplete="new-password"></div>
       <div class="field"><label class="check"><input type="checkbox" name="marketing_opt_in"> <span>Send me occasional tips and offers from HollaTap and Rhinowinks.</span></label></div>
       <%- include('partials/keep') %>
+      <%- include('partials/humancheck', { hcId: 'hc4' }) %>
       <button class="btn primary big" type="submit">Email me a code</button>
       <p class="tiny muted" style="margin:12px 0 0">By continuing you agree to the <a href="/terms">terms</a> and <a href="/privacy">privacy notice</a>.</p>
     </form>

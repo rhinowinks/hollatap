@@ -56,6 +56,7 @@
       <div class="field"><label for="eph">Phone or WhatsApp</label><input id="eph" name="phone" type="tel" maxlength="40"></div>
       <div class="field"><label for="ec">Company</label><input id="ec" name="company" type="text" maxlength="160"></div>
       <div class="field"><label for="em">What do you need?</label><textarea id="em" name="message" maxlength="2000"></textarea></div>
+      <%- include('partials/humancheck', { hcId: 'hc5' }) %>
       <button class="btn primary" type="submit">Send</button>
     </form>
   </div>

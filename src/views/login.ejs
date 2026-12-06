@@ -14,7 +14,8 @@
       <form method="post" action="/signup" class="card-box" style="margin-bottom:18px">
         <input type="hidden" name="_csrf" value="<%= csrf %>"><%- include('partials/antibot') %><input type="hidden" name="email" value="<%= email %>">
         <p style="margin-top:0">Is this your first time? Create your free account with this email.</p>
-        <button class="btn primary big" type="submit">Sign up with this email</button>
+        <%- include('partials/humancheck', { hcId: 'hc7' }) %>
+      <button class="btn primary big" type="submit">Sign up with this email</button>
       </form>
     <% } else if (tab === 'personal' && notice === 'company') { %>
       <div class="flash warn" role="alert">This is a company admin account. Use the <a href="/login/company">Company admin</a> tab and log in with your username and password.</div>

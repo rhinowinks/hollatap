@@ -42,11 +42,15 @@ class Client {
     assert(m, `no csrf on ${url} (status ${r.status})`);
     const t = r.text.match(/name="_t" value="([^"]+)"/);
     this.antibot = t ? t[1] : null;
+    const W = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+    const hq = r.text.match(/what is <b>(\w+) plus (\w+)<\/b>/);
+    const ht = r.text.match(/name="hc_t" value="([^"]+)"/);
+    this.human = hq && ht ? { hc_answer: String(W.indexOf(hq[1]) + W.indexOf(hq[2])), hc_t: ht[1] } : null;
     return m[1];
   }
   async post(url, fields, from) {
     const token = await this.csrf(from || url);
-    const p = new URLSearchParams({ _csrf: token, ...(this.antibot ? { _t: this.antibot } : {}), ...fields });
+    const p = new URLSearchParams({ _csrf: token, ...(this.antibot ? { _t: this.antibot } : {}), ...(this.human || {}), ...fields });
     return this.req('POST', url, p.toString(), { 'content-type': 'application/x-www-form-urlencoded' });
   }
   async postMultipart(url, fields, from, file) {
@@ -451,6 +455,19 @@ async function pngLogo() {
       assert(html.includes('name="hpv_note"') && html.includes('name="_t"'), `anti-bot fields on ${page}`);
     }
     ok('anti-bot: honeypot, token and link checks on public forms');
+
+    // Human check: a wrong answer is refused on sign-up and enquiry forms.
+    {
+      const hb = new Client();
+      const tk = await hb.csrf('/upgrade');
+      const before = (await db('enquiries').count('* as n').first()).n;
+      r = await hb.req('POST', '/enquiry', new URLSearchParams({ _csrf: tk, _t: hb.antibot, hc_t: hb.human.hc_t, hc_answer: '99', product: 'RhinoVMS', name: 'Wrong Sum', email: 'wrongsum@example.com', message: 'hello' }).toString(), { 'content-type': 'application/x-www-form-urlencoded' });
+      assert.strictEqual(r.status, 400, 'wrong human-check answer refused');
+      assert.strictEqual((await db('enquiries').count('* as n').first()).n, before);
+      const html = (await new Client().get('/signup')).text;
+      assert(/name="hc_answer"/.test(html) && !/name="hc_answer"[^>]*value="\d/.test(html), 'human check on sign-up, answer not in page');
+      ok('human check: wrong answers refused, answer never in the page');
+    }
 
     console.log('\nAll smoke tests passed.');
   } catch (e) {

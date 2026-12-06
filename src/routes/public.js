@@ -176,7 +176,7 @@ router.get('/go/:id', async (req, res) => {
   res.redirect(u.toString());
 });
 
-router.post('/enquiry', enquiryLimiter, antibot.check({ silent: (req) => (req.body.back === 'for-teams' ? '/for-teams?sent=1#enterprise' : '/upgrade?sent=1#services') }), async (req, res) => {
+router.post('/enquiry', enquiryLimiter, antibot.check({ human: true, silent: (req) => (req.body.back === 'for-teams' ? '/for-teams?sent=1#enterprise' : '/upgrade?sent=1#services') }), async (req, res) => {
   const product = clean(req.body.product, 60);
   const name = clean(req.body.name, 120);
   const email = cleanEmail(req.body.email);
@@ -238,7 +238,7 @@ router.get('/:slug/contact.vcf', async (req, res) => {
   res.type('text/vcard').send(buildVCard(card, { url: publicUrl(card), logoBase64 }));
 });
 
-router.post('/:slug/lead', leadLimiter, antibot.check({ silent: (req) => `/${encodeURIComponent(req.params.slug)}?lead=1` }), async (req, res) => {
+router.post('/:slug/lead', leadLimiter, antibot.check({ human: true, silent: (req) => `/${encodeURIComponent(req.params.slug)}?lead=1` }), async (req, res) => {
   const card = await loadCard(req.params.slug);
   if (!card) return res.sendStatus(404);
   if (req.body.website_url) return res.redirect(`/${card.slug}?lead=1`); // honeypot

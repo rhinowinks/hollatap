@@ -15,6 +15,7 @@
       <div class="field"><label for="lm">Message <span class="hint">(optional)</span></label><textarea id="lm" name="message" maxlength="1000"></textarea></div>
       <div class="sr-only"><label for="hp">Leave empty</label><input id="hp" name="website_url" type="text" tabindex="-1" autocomplete="off"></div>
       <div class="field"><label class="check"><input type="checkbox" name="consent" required> <span>I agree to share these details with <%= card.full_name %>. HollaTap stores them only for this purpose (<a href="/privacy">privacy</a>).</span></label></div>
+      <%- include('partials/humancheck', { hcId: 'hc2' }) %>
       <button class="btn dark" type="submit" style="width:100%">Send my details</button>
     </form>
   </section>
