@@ -145,8 +145,9 @@ async function pngLogo() {
 
     r = await u.get(r.location);
     assert(r.text.includes('Your card is live'));
-    assert(r.text.includes('/go/'), 'promo shown');
-    ok('dashboard shows new card + promo');
+    assert(!r.text.includes('/go/'), 'no ads on the dashboard');
+    assert(r.text.includes('id="getstarted"') && r.text.includes('jr-panel') && r.text.includes('Recent leads') && r.text.includes('Tap. Saved. Done.'), 'journey, leads row and perks');
+    ok('dashboard shows new card, journey, leads row, no ads');
 
     // Public card, vCard, QR, logo
     const visitor = new Client();

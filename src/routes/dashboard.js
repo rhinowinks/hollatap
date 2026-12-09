@@ -51,7 +51,7 @@ router.get('/dashboard', requireUser, async (req, res) => {
     const domain = req.user.email.split('@')[1];
     companyTeam = await db('teams').where({ email_domain: domain }).first();
   }
-  const promo = await pickPromo(req.query.created ? 'created' : 'dashboard', req.user.industry);
+  const promo = null; // dashboard ads paused (Dec 2026); pickPromo stays for later
   const leadCount = await monthLeadCount(req.user.id);
   const founding = await foundingAvailable();
   const cardIds = cards.map((c) => c.id);
@@ -59,12 +59,12 @@ router.get('/dashboard', requireUser, async (req, res) => {
     || (cardIds.length ? !!(await db('nfc_tags').whereIn('card_id', cardIds).first()) : false);
   const first = cards[0];
   const steps = [
-    { key: 'card', label: 'Make your first card', href: '/cards/new', done: cards.length > 0 },
-    { key: 'logo', label: 'Add your logo', href: first ? `/cards/${first.id}/edit` : '/cards/new', done: cards.some((c) => !!c.logo) },
-    { key: 'qr', label: 'Download your QR code', href: first ? `/cards/${first.id}/share` : '/cards/new', done: false },
-    { key: 'sig', label: 'Add your card to your email signature', href: '/signature', done: false },
-    { key: 'nfc', label: `Get your tap card (${naira(config.pricing.nfcCard)})`, href: '/checkout/nfc', done: hasTapCard },
-    { key: 'ref', label: `Invite a friend and earn ${naira(config.pricing.userCredit)}`, href: '#invite', done: false },
+    { key: 'card', label: 'Make your card', desc: 'Your name, number and WhatsApp on one page people save in a tap.', cta: 'Make my card', href: '/cards/new', done: cards.length > 0 },
+    { key: 'logo', label: 'Add your logo', desc: 'Cards with a logo and photo get saved more. Make yours look the part.', cta: 'Add my logo', href: first ? `/cards/${first.id}/edit` : '/cards/new', done: cards.some((c) => !!c.logo) },
+    { key: 'qr', label: 'Get your QR code', desc: 'Download it for your flyers, shop counter, slides and WhatsApp status.', cta: 'Get my QR code', href: first ? `/cards/${first.id}/share` : '/cards/new', done: false },
+    { key: 'sig', label: 'Add it to your emails', desc: 'Every email you send becomes a free advert for your card.', cta: 'Make my signature', href: '/signature', done: false },
+    { key: 'ref', label: 'Invite a friend', desc: `Friends get ${config.pricing.friendDiscountPct}% off. You get ${naira(config.pricing.userCredit)} credit each time one buys.`, cta: 'Copy my invite link', href: '#invite', done: false },
+    { key: 'nfc', label: 'Get your tap card', desc: `A physical card that saves your details with one tap. ${naira(config.pricing.nfcCard)}, delivered in Lagos in 2-3 days.`, cta: 'Order my tap card', href: '/checkout/nfc', done: hasTapCard },
   ];
   res.render('dashboard', {
     steps,
@@ -75,6 +75,7 @@ router.get('/dashboard', requireUser, async (req, res) => {
     team,
     companyTeam,
     promo,
+    recentLeads: cardIds.length ? await db('leads').join('cards', 'cards.id', 'leads.card_id').whereIn('leads.card_id', cardIds).orderBy('leads.id', 'desc').limit(5).select('leads.*', 'cards.full_name as card_name') : [],
     leadCount,
     founding,
     justCreated: req.query.created ? Number(req.query.created) : null,
@@ -220,6 +221,13 @@ router.get(['/cards/:id/qr.png', '/cards/:id/qr.svg'], requireUser, async (req, 
   } else {
     res.type('image/png').send(await QRCode.toBuffer(url, { ...opts, width: 1200 }));
   }
+});
+
+router.get('/leads', requireUser, async (req, res) => {
+  const cards = await db('cards').where({ user_id: req.user.id }).orderBy('id');
+  if (cards.length === 1) return res.redirect(`/cards/${cards[0].id}/leads`);
+  const leads = cards.length ? await db('leads').join('cards', 'cards.id', 'leads.card_id').whereIn('leads.card_id', cards.map((c) => c.id)).orderBy('leads.id', 'desc').limit(500).select('leads.*', 'cards.full_name as card_name') : [];
+  res.render('leads-all', { title: 'Shared contacts', cards, leads });
 });
 
 router.get('/cards/:id/leads', requireUser, async (req, res) => {

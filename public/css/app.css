@@ -263,3 +263,55 @@ hr{border:none;border-top:1px solid var(--border);margin:28px 0}
 }
 .mnav-menu a.mnav-login{display:none}
 @media (max-width:430px){.mnav-link{display:none}.mnav-menu a.mnav-login{display:block}}
+
+/* ---------- Dashboard: journey, leads row, perks (Dec 2026) ---------- */
+.journey,.leads-row{margin-top:20px}
+.journey h2,.leads-row h2{font-size:20px;margin:0}
+.journey .gs-bar{margin:14px 0 18px}
+.jr-track{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,1fr);position:relative}
+.jr-track::before{content:"";position:absolute;left:8.33%;right:8.33%;top:17px;height:2px;background:var(--border)}
+.jr-track li{position:relative;text-align:center}
+.jr-track a{display:flex;flex-direction:column;align-items:center;gap:8px;text-decoration:none;color:var(--slate);font-size:13.5px;font-weight:600;line-height:1.3;padding:0 4px;border-radius:var(--r-md)}
+.jr-track a:hover{text-decoration:none;color:var(--navy)}
+.jr-track a:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+.jr-dot{position:relative;width:36px;height:36px;border-radius:50%;background:#fff;border:2px solid var(--mist);display:grid;place-items:center;font-weight:800;color:var(--slate);font-size:14px}
+.jr-track li.done .jr-dot{background:var(--teal);border-color:var(--teal);color:transparent}
+.jr-track li.done .jr-dot::after{content:"";position:absolute;width:11px;height:6px;border-left:2.5px solid #fff;border-bottom:2.5px solid #fff;transform:translateY(-2px) rotate(-45deg)}
+.jr-track li.done .jr-label{text-decoration:line-through;text-decoration-color:var(--mist)}
+.jr-track li.current .jr-dot{border-color:var(--orange);background:var(--orange);color:#fff;box-shadow:0 0 0 6px rgba(255,90,31,.16)}
+.jr-track li.current a{color:var(--navy)}
+.jr-next{margin-top:20px}
+.jr-panel{display:flex;align-items:center;justify-content:space-between;gap:16px 24px;flex-wrap:wrap;background:var(--sand);border-radius:var(--r-lg);padding:18px 22px}
+.jr-panel[hidden]{display:none}
+.jr-panel h3{margin:2px 0 4px;font-size:19px}
+.jr-panel p{margin:0}
+.jr-panel .muted{max-width:56ch}
+.jr-kicker{font-size:13px;font-weight:700;color:var(--orange-strong)}
+@media (max-width:760px){
+  .jr-track{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(92px,1fr);overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
+  .jr-track::before{left:46px;right:46px}
+  .jr-track li{scroll-snap-align:start}
+}
+.leads-row .gs-head{align-items:flex-start}
+.lead-tiles{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.lead-tiles li{display:flex;flex-direction:column;align-items:flex-start;gap:8px;border:1px solid var(--border);border-radius:var(--r-lg);padding:14px;min-width:0}
+.lead-av{width:36px;height:36px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:800}
+.lead-txt{display:flex;flex-direction:column;min-width:0;width:100%;line-height:1.35}
+.lead-txt b,.lead-txt span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lead-save{font-weight:700;font-size:14px}
+@media (max-width:980px){.lead-tiles{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(180px,1fr);overflow-x:auto;padding-bottom:6px}}
+.perks{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:20px}
+.perk{border-radius:var(--r-lg);padding:22px;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.perk h3{margin:0;font-size:21px;line-height:1.25;letter-spacing:-.01em}
+.perk p{margin:0 0 10px;flex:1}
+.perk .btn{border-color:#fff}
+.perk-navy{background:var(--navy);color:#fff}
+.perk-navy p{color:var(--mist)}
+.perk-teal{background:var(--teal-strong);color:#fff}
+.perk-teal p{color:#E6FFFA}
+.perk-orange{background:var(--orange);color:var(--navy)}
+.perk-orange .btn{border-color:var(--navy)}
+.perk-copy{display:flex;gap:8px;width:100%}
+.perk-copy input{flex:1;min-width:0;border-radius:var(--r-md);border:0;padding:10px 12px;font:inherit;font-size:14px}
+@media (max-width:860px){.perks{grid-template-columns:1fr}}
+.leads-row .gs-head .btn{white-space:nowrap;flex:none}

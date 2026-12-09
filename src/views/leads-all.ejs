@@ -1,0 +1,11 @@
+<%- include('partials/header') %>
+<section class="section"><div class="wrap">
+  <h1 style="font-size:32px">Shared contacts</h1>
+  <p class="muted">People who sent you their details from your cards. Open a card to download its contacts.</p>
+  <div class="btn-row" style="margin-bottom:16px"><% cards.forEach(c => { %><a class="btn small" href="/cards/<%= c.id %>/leads"><%= c.full_name %></a><% }) %><a class="btn small" href="/dashboard">Back</a></div>
+  <% if (!leads.length) { %><div class="card-box"><p class="muted" style="margin:0">No one has shared their details yet.</p></div><% } else { %>
+  <div class="table-wrap"><table class="data"><thead><tr><th>Date</th><th>Name</th><th>Email</th><th>Phone</th><th>Company</th><th>Card</th><th></th></tr></thead><tbody>
+  <% leads.forEach(l => { %><tr><td><%= new Date(l.created_at).toLocaleDateString('en-GB') %></td><td><%= l.name %></td><td><% if (l.email) { %><a href="mailto:<%= l.email %>"><%= l.email %></a><% } %></td><td><% if (l.phone) { %><a href="tel:<%= l.phone %>"><%= l.phone %></a><% } %></td><td><%= l.company || '' %></td><td><%= l.card_name %></td><td><a class="btn small primary" href="/cards/<%= l.card_id %>/leads/<%= l.id %>.vcf">Save to contacts</a></td></tr><% }) %>
+  </tbody></table></div><% } %>
+</div></section>
+<%- include('partials/footer') %>

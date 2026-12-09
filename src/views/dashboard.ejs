@@ -26,14 +26,24 @@
   </div>
   <% } } %>
 
-  <% if (steps.some(s => !s.done)) { %>
-  <section class="checklist card-box" id="getstarted" aria-labelledby="gs-title" style="margin-top:20px">
-    <div class="gs-head"><h2 id="gs-title" style="font-size:20px;margin:0">Get the most from HollaTap</h2><button type="button" class="btn link small" id="gs-hide">Hide</button></div>
-    <p class="small muted" style="margin:4px 0 12px"><span id="gs-count"><%= steps.filter(s => s.done).length %></span> of <%= steps.length %> done</p>
-    <div class="gs-bar"><span id="gs-fill" style="width:<%= Math.round(100 * steps.filter(s => s.done).length / steps.length) %>%"></span></div>
-    <ol class="gs-list">
-      <% steps.forEach(s => { %><li class="<%= s.done ? 'done' : '' %>" data-step="<%= s.key %>" data-server="<%= s.done ? 1 : 0 %>"><a href="<%= s.href %>"><%= s.label %></a></li><% }) %>
+  <% if (steps.some(s => !s.done)) { const nextKey = (steps.find(s => !s.done) || {}).key; const doneN = steps.filter(s => s.done).length; %>
+  <section class="journey card-box" id="getstarted" aria-labelledby="gs-title">
+    <div class="gs-head">
+      <div><h2 id="gs-title">Get the most from HollaTap</h2><p class="small muted" style="margin:2px 0 0"><span id="gs-count"><%= doneN %></span> of <%= steps.length %> done</p></div>
+      <button type="button" class="btn link small" id="gs-hide">Hide</button>
+    </div>
+    <div class="gs-bar"><span id="gs-fill" style="width:<%= Math.round(100 * doneN / steps.length) %>%"></span></div>
+    <ol class="jr-track">
+      <% steps.forEach((s, i) => { %><li class="<%= s.done ? 'done' : '' %> <%= s.key === nextKey ? 'current' : '' %>" data-step="<%= s.key %>" data-server="<%= s.done ? 1 : 0 %>"><a href="<%= s.href %>"><span class="jr-dot" aria-hidden="true"><span><%= i + 1 %></span></span><span class="jr-label"><%= s.label %></span></a></li><% }) %>
     </ol>
+    <div class="jr-next">
+      <% steps.forEach((s, i) => { %>
+      <div class="jr-panel" data-panel="<%= s.key %>" <%= s.key === nextKey ? '' : 'hidden' %>>
+        <div><p class="jr-kicker">Next up: step <%= i + 1 %> of <%= steps.length %></p><h3><%= s.label %></h3><p class="muted"><%= s.desc %></p></div>
+        <% if (s.key === 'ref') { %><button type="button" class="btn primary" data-copy-target="ref-link" data-step-cta="ref"><%= s.cta %></button><% } else { %><a class="btn primary" href="<%= s.href %>" data-step-cta="<%= s.key %>"><%= s.cta %></a><% } %>
+      </div>
+      <% }) %>
+    </div>
   </section>
   <% } %>
 
@@ -58,7 +68,6 @@
       <div class="btn-row">
         <a class="btn small primary" href="/cards/<%= c.id %>/share">QR &amp; share</a>
         <a class="btn small" href="/cards/<%= c.id %>/edit">Edit</a>
-        <a class="btn small" href="/cards/<%= c.id %>/leads">Leads</a>
         <% if (plan === 'free' && !(c.footer_removed && new Date(c.footer_paid_until) > new Date())) { %><a class="btn small" href="/checkout/footer?card=<%= c.id %>">Remove footer (<%= naira(config.pricing.footerRemoval) %>)</a><% } %>
         <form method="post" action="/cards/<%= c.id %>/delete" data-confirm="Delete this card and its shared contacts permanently? This can't be undone."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn small danger" type="submit">Delete</button></form>
       </div>
@@ -67,10 +76,44 @@
   </div>
   <p class="small muted" style="margin-top:10px">Cards used: <%= cards.length %> of <%= limits.cards %>. Shared contacts this month: <%= leadCount %><%= plan === 'free' ? ' of ' + limits.leadsPerMonth : '' %>.</p>
 
-  <div class="grid c3" style="margin-top:28px">
-    <div class="card-box"><h3>Email signature</h3><p class="small muted">Add your card link to Gmail, Outlook or Zoho.</p><a class="btn small" href="/signature">Make my signature</a></div>
-    <div class="card-box" id="invite"><h3>Invite friends, get ₦5,000</h3><p class="small muted">You get ₦5,000 credit when a friend buys; they get 10% off.</p><input type="text" readonly value="<%= refLink %>" aria-label="Your invite link" data-copy></div>
-    <div class="card-box"><h3>NFC tap card</h3><p class="small muted">A plastic card people tap with their phone. <%= naira(config.pricing.nfcCard) %>, delivered in Lagos in 2–3 days.</p><a class="btn small" href="/checkout/nfc">Order an NFC card</a></div>
+  <section class="card-box leads-row" aria-labelledby="leads-title">
+    <div class="gs-head">
+      <div><h2 id="leads-title">Recent leads</h2><p class="small muted" style="margin:2px 0 0">People who sent you their details from your card.</p></div>
+      <% if (recentLeads.length) { %><a class="btn small" href="/leads">See all leads</a><% } %>
+    </div>
+    <% if (!recentLeads.length) { %>
+      <p class="muted" style="margin:14px 0 0">No leads yet. Everyone who opens your card sees a "Share my details" button, so the more you share, the more come in. <% if (cards.length) { %><a href="/cards/<%= cards[0].id %>/share">Share my card</a><% } %></p>
+    <% } else { %>
+    <ul class="lead-tiles">
+      <% recentLeads.forEach(l => { %>
+      <li>
+        <span class="lead-av" aria-hidden="true"><%= (l.name || '?')[0].toUpperCase() %></span>
+        <div class="lead-txt"><b><%= l.name %></b>
+          <span class="small"><% if (l.phone) { %><a href="tel:<%= l.phone %>"><%= l.phone %></a><% } else if (l.email) { %><a href="mailto:<%= l.email %>"><%= l.email %></a><% } %></span>
+          <span class="small muted"><%= new Date(l.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) %><%= cards.length > 1 ? ', via ' + l.card_name : '' %></span></div>
+        <a class="lead-save" href="/cards/<%= l.card_id %>/leads/<%= l.id %>.vcf" aria-label="Save <%= l.name %> to contacts">Save</a>
+      </li>
+      <% }) %>
+    </ul>
+    <% } %>
+  </section>
+
+  <div class="perks">
+    <div class="perk perk-navy">
+      <h3>Every email is a free advert</h3>
+      <p>Put your card under every email you send from Gmail, Outlook or Zoho. It takes one minute.</p>
+      <a class="btn" href="/signature">Add it to my emails</a>
+    </div>
+    <div class="perk perk-teal" id="invite">
+      <h3>Share HollaTap, earn <%= naira(config.pricing.userCredit) %></h3>
+      <p>Your friends get <%= config.pricing.friendDiscountPct %>% off. You get <%= naira(config.pricing.userCredit) %> credit every time one buys.</p>
+      <div class="perk-copy"><input id="ref-link" type="text" readonly value="<%= refLink %>" aria-label="Your invite link" data-copy><button type="button" class="btn" data-copy-target="ref-link">Copy</button></div>
+    </div>
+    <div class="perk perk-orange">
+      <h3>Tap. Saved. Done.</h3>
+      <p>A card that drops your details into any phone with one tap. <%= naira(config.pricing.nfcCard) %>, delivered in Lagos in 2-3 days.</p>
+      <a class="btn" href="/checkout/nfc">Order my tap card</a>
+    </div>
   </div>
 </div></section>
 <script src="/js/ui.js?v=<%= v %>"></script>
