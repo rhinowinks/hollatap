@@ -240,7 +240,7 @@ function posts() {
       ],
     },
     {
-      slug: 'create-free-digital-business-card-in-3-steps',
+      slug: 'create-free-digital-business-card-in-3-steps', pinned: true,
       tag: 'Free to start', image: 'subscribe-123', imageAlt: 'Illustration of three steps: sign up, add your details, share the link',
       title: 'Get your free digital business card in 3 easy steps',
       seoTitle: 'How to Create a Free Digital Business Card in 3 Steps | HollaTap',
@@ -279,7 +279,7 @@ function posts() {
         ['Can I earn from sharing HollaTap?', 'Yes. Invite friends for account credit, or join the affiliate programme to earn commission on sales.'],
       ],
     },
-  ].map((p) => ({ date: PUBLISHED, ...p, url: `/blog/${p.slug}`, minutes: Math.max(3, Math.round(p.body.reduce((n, [h, t]) => n + h.split(' ').length + t.split(' ').length, p.lead.split(' ').length) / 200)) }));
+  ].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)).map((p) => ({ date: PUBLISHED, ...p, url: `/blog/${p.slug}`, minutes: Math.max(3, Math.round(p.body.reduce((n, [h, t]) => n + h.split(' ').length + t.split(' ').length, p.lead.split(' ').length) / 200)) }));
 }
 
 const B = () => config.baseUrl;

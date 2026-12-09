@@ -193,12 +193,12 @@
       <h2 id="h-blog-title">From the HollaTap blog</h2>
       <a class="btn" href="/blog">All articles</a>
     </div>
-    <% const FEATURED = ['detty-december-nfc-digital-business-cards', 'paper-business-cards-vs-nfc-tap-cards-cost', 'digital-business-cards-for-real-estate-agents', 'free-digital-business-card-for-small-business-owners', 'digital-business-cards-for-ceos', 'create-free-digital-business-card-in-3-steps'];
+    <% const FEATURED = ['create-free-digital-business-card-in-3-steps', 'detty-december-nfc-digital-business-cards', 'paper-business-cards-vs-nfc-tap-cards-cost', 'digital-business-cards-for-real-estate-agents', 'free-digital-business-card-for-small-business-owners', 'digital-business-cards-for-ceos'];
        const feat = FEATURED.map(s => blogPosts.find(p => p.slug === s)).filter(Boolean);
        const rest = blogPosts.filter(p => !FEATURED.includes(p.slug)); %>
     <div class="blog-grid">
       <% feat.forEach(p => { %>
-      <a class="blog-card" href="<%= p.url %>"><img src="/img/blog/<%= p.image %>.webp" alt="<%= p.imageAlt %>" width="1200" height="630" loading="lazy"><span class="blog-tag"><%= p.tag %></span><h3><%= p.title %></h3><span class="blog-meta"><%= p.minutes %> min read</span></a>
+      <a class="blog-card" href="<%= p.url %>"><img src="/img/blog/<%= p.image %>.webp" alt="<%= p.imageAlt %>" width="1200" height="630" loading="lazy"><span class="blog-tag"><%= p.pinned ? 'Pinned: ' : '' %><%= p.tag %></span><h3><%= p.title %></h3><span class="blog-meta"><%= p.minutes %> min read</span></a>
       <% }) %>
     </div>
     <% if (rest.length) { %>

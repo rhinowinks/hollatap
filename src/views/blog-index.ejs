@@ -7,9 +7,9 @@
 <section class="section"><div class="wrap">
   <div class="blog-grid">
     <% posts.forEach((p, i) => { %>
-    <a class="blog-card" href="<%= p.url %>">
+    <a class="blog-card<%= p.pinned ? ' pinned' : '' %>" href="<%= p.url %>">
       <img src="/img/blog/<%= p.image %>.webp" alt="<%= p.imageAlt %>" width="1200" height="630" <%= i > 2 ? 'loading=lazy' : '' %>>
-      <span class="blog-tag"><%= p.tag %></span>
+      <span class="blog-tag"><%= p.pinned ? 'Pinned: ' : '' %><%= p.tag %></span>
       <h2><%= p.title %></h2>
       <p><%= p.description %></p>
       <span class="blog-meta"><%= p.minutes %> min read</span>

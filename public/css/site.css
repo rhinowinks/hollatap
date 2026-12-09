@@ -246,3 +246,4 @@ section h2{font-size:clamp(28px,3.6vw,44px);letter-spacing:-.025em;line-height:1
 .h-blog-more li{break-inside:avoid;padding:6px 0}
 .h-blog-more a{font-weight:600}
 @media (max-width:720px){.h-blog-more ul{columns:1}}
+.blog-card.pinned{border:2px solid var(--orange)}
