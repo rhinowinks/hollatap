@@ -469,6 +469,23 @@ async function pngLogo() {
       ok('human check: wrong answers refused, answer never in the page');
     }
 
+    {
+      const c = new Client();
+      let b = await c.get('/blog');
+      assert.strictEqual(b.status, 200, 'blog index');
+      const links = [...b.text.matchAll(/href="(\/blog\/[a-z0-9-]+)"/g)].map((m) => m[1]);
+      assert(new Set(links).size >= 12, 'blog lists 12 articles');
+      for (const u of new Set(links)) {
+        const p = await c.get(u);
+        assert.strictEqual(p.status, 200, u);
+        assert(/"@type":"BlogPosting"/.test(p.text) && /og:image" content="[^"]+\/blog\/[a-z0-9-]+\.webp"/.test(p.text), `${u} has article schema and image`);
+      }
+      assert.strictEqual((await c.get('/blog/not-a-post')).status, 404, 'unknown post 404');
+      const sm = (await c.get('/sitemap.xml')).text;
+      assert(/\/blog\/there-is-love-in-sharing/.test(sm), 'blog in sitemap');
+      ok('blog: index, 12 articles, schema, images and sitemap');
+    }
+
     console.log('\nAll smoke tests passed.');
   } catch (e) {
     console.error('\nFAILED:', e);

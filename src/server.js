@@ -101,6 +101,7 @@ app.use(require('./routes/dashboard'));
 app.use(require('./routes/teams'));
 app.use(require('./routes/admin'));
 app.use(require('./routes/landing'));
+app.use(require('./routes/blog'));
 app.use(require('./routes/public')); // last: contains /:slug
 
 app.use((req, res) => res.status(404).render('error', { title: 'Not found', message: 'That page does not exist.' }));

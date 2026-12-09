@@ -12,13 +12,14 @@
 <meta name="theme-color" content="#0F1B2D">
 <% const _desc = typeof description !== 'undefined' ? description : 'Free digital business cards with QR and NFC tap cards, made in Lagos. People tap or scan and your details save straight to their phone. No app needed.'; %>
 <% if (typeof canonical !== 'undefined' && canonical) { %><link rel="canonical" href="<%= config.baseUrl %><%= canonical %>"><meta property="og:url" content="<%= config.baseUrl %><%= canonical %>"><% } %>
-<meta property="og:type" content="website">
+<meta property="og:type" content="<%= typeof ogType !== 'undefined' ? ogType : 'website' %>">
 <meta property="og:site_name" content="HollaTap">
 <meta property="og:locale" content="en_NG">
 <meta property="og:title" content="<%= typeof seoTitle !== 'undefined' ? seoTitle : title %>">
 <meta property="og:description" content="<%= _desc %>">
 <meta name="twitter:card" content="summary_large_image">
-<meta property="og:image" content="<%= config.baseUrl %>/brand/og-image-1200x630.png">
+<meta property="og:image" content="<%= config.baseUrl %><%= typeof ogImage !== 'undefined' && ogImage ? ogImage : '/brand/og-image-1200x630.png' %>">
+<% if (typeof keywords !== 'undefined' && keywords) { %><meta name="keywords" content="<%= keywords %>"><% } %>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">

@@ -1,0 +1,31 @@
+<%- include('partials/header') %>
+<article class="blog-post">
+  <header class="section blog-head"><div class="narrow">
+    <p class="blog-crumbs"><a href="/blog">Blog</a> / <%= post.tag %></p>
+    <h1><%= post.title %></h1>
+    <p class="lead"><%= post.lead %></p>
+    <p class="blog-meta">By HollaTap, <time datetime="<%= post.date %>"><%= new Date(post.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) %></time>, <%= post.minutes %> min read</p>
+  </div></header>
+  <div class="narrow"><img class="blog-hero-img" src="/img/blog/<%= post.image %>.webp" alt="<%= post.imageAlt %>" width="1200" height="630"></div>
+  <div class="section"><div class="narrow blog-body">
+    <% post.body.forEach(([h, t], i) => { %>
+      <h2><%= h %></h2><p><%= t %></p>
+      <% if (i === 2) { %>
+      <aside class="blog-cta"><b>Try it free.</b> Make your HollaTap card in two minutes and share it on WhatsApp today. <a href="/signup">Make my free card</a></aside>
+      <% } %>
+    <% }) %>
+    <h2>Questions</h2>
+    <% post.faq.forEach(([q, a]) => { %><details><summary><%= q %></summary><p><%= a %></p></details><% }) %>
+    <p style="margin-top:28px;display:flex;gap:12px;flex-wrap:wrap"><a class="btn primary" href="/signup">Start free</a><a class="btn" href="/for-teams">Cards for my company</a><a class="btn" href="<%= config.demoBookingUrl %>" target="_blank" rel="noopener">Book a demo</a></p>
+  </div></div>
+</article>
+<section class="section blog-cta-band"><div class="wrap">
+  <h2 style="font-size:22px">Keep reading</h2>
+  <div class="blog-grid">
+    <% related.forEach((p) => { %>
+    <a class="blog-card" href="<%= p.url %>"><img src="/img/blog/<%= p.image %>.webp" alt="<%= p.imageAlt %>" width="1200" height="630" loading="lazy"><span class="blog-tag"><%= p.tag %></span><h2><%= p.title %></h2></a>
+    <% }) %>
+  </div>
+  <p><a href="/blog">All articles</a></p>
+</div></section>
+<%- include('partials/footer') %>

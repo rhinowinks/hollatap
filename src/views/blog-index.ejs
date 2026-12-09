@@ -1,0 +1,25 @@
+<%- include('partials/header') %>
+<section class="hero"><div class="narrow">
+  <p class="h-kicker">HollaTap blog</p>
+  <h1>Share your contact smarter</h1>
+  <p class="lead">Guides and real use cases for digital and NFC business cards in Nigeria, for CEOs, HR, banks, FMCG, oil and gas, government, estate agents and small businesses.</p>
+</div></section>
+<section class="section"><div class="wrap">
+  <div class="blog-grid">
+    <% posts.forEach((p, i) => { %>
+    <a class="blog-card" href="<%= p.url %>">
+      <img src="/img/blog/<%= p.image %>.webp" alt="<%= p.imageAlt %>" width="1200" height="630" <%= i > 2 ? 'loading=lazy' : '' %>>
+      <span class="blog-tag"><%= p.tag %></span>
+      <h2><%= p.title %></h2>
+      <p><%= p.description %></p>
+      <span class="blog-meta"><%= p.minutes %> min read</span>
+    </a>
+    <% }) %>
+  </div>
+</div></section>
+<section class="section blog-cta-band"><div class="narrow">
+  <h2>Your free digital business card takes two minutes</h2>
+  <p class="muted">No payment details. Share your link and QR code today, and add an NFC tap card for <%= naira(config.pricing.nfcCard) %> when you are ready.</p>
+  <p style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn primary" href="/signup">Make my free card</a><a class="btn" href="<%= config.demoBookingUrl %>" target="_blank" rel="noopener">Book a demo</a></p>
+</div></section>
+<%- include('partials/footer') %>

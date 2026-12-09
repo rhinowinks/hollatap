@@ -70,7 +70,7 @@ function pages() {
         ['The chip matters', 'Look for an NXP NTAG215 or NTAG216 chip. These work with iPhones and Android phones. Avoid cards built on older MIFARE Classic chips, which many phones, especially iPhones, cannot read.'],
         ['Which phones can read it', 'iPhone XR and newer read NFC cards without an app. Most mid-range and premium Android phones have NFC; on some it must be switched on in settings. For any phone without NFC, the QR code on the back does the same job.'],
         ['Questions to ask before you buy', 'Can I change my details without a new card? Is there a QR code as backup? What happens if I lose the card? Can my company manage staff cards in one place? Can people send me their details back, so I get leads and not just give my number away?'],
-        ['For companies', `If you are buying for a team, look for one dashboard, a locked company design and a way to switch off cards when staff leave. HollaTap Teams is ${naira(P.teamSeat)} per staff a year, ${naira(P.teamSeat50)} from 50 staff, with tap cards included from 20 staff.`],
+        ['For companies', `If you are buying for a team, look for one dashboard, a locked company design and a way to switch off cards when staff leave. HollaTap Teams is ${naira(P.teamSeat)} per staff a year, ${naira(P.teamSeat50)} from 50 staff, and branded staff tap cards at ${naira(P.nfcCard)} per card (included from ${P.teamCardIncludedFrom} staff).`],
       ],
       faq: [
         ['How much is an NFC business card in Nigeria?', `Commonly from about ${naira(15000)} to ${naira(50000)}. A HollaTap NFC card is ${naira(P.nfcCard)}, delivered in Lagos in 2 to 3 working days.`],

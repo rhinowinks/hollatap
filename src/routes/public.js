@@ -20,7 +20,7 @@ const enquiryLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 10, standard
 // Mirrors the FAQ on the home page (kept here so search engines get the same answers).
 const HOME_FAQ = [
   ['How much does an NFC business card cost in Nigeria with HollaTap?', `A HollaTap NFC tap card is ${naira(config.pricing.nfcCard)}, delivered in Lagos in 2 to 3 working days. A replacement for a lost card is ${naira(config.pricing.nfcReplacement)}. The digital card with a QR code is free.`],
-  ['Can companies order branded NFC cards for staff?', `Yes. HollaTap Teams is ${naira(config.pricing.teamSeat)} per staff a year (${naira(config.pricing.teamSeat50)} from 50 staff), with one dashboard, a locked company design and tap cards included from 20 staff. Cards are switched off when staff leave.`],
+  ['Can companies order branded NFC cards for staff?', `Yes. HollaTap Teams is ${naira(config.pricing.teamSeat)} per staff a year (${naira(config.pricing.teamSeat50)} from 50 staff), with one dashboard and a locked company design. Branded staff tap cards can be ordered at ${naira(config.pricing.nfcCard)} per card (included from ${config.pricing.teamCardIncludedFrom} staff). Cards are switched off when staff leave.`],
   ['Do the people I meet need an app?', "No. Your card opens in their phone's browser, from a QR scan or a tap. Saving you takes one tap on iPhone and Android."],
   ['Is it really free?', 'Yes. The free plan gives you 2 cards with QR, link, WhatsApp button and 5 links, for as long as you want. You only pay for more cards, no HollaTap line, statistics or a tap card.'],
   ['How does the tap card work?', 'It has a small NFC chip inside. When someone holds it near the back of their phone, the phone opens your HollaTap page. The QR code on the back works for every other phone.'],
@@ -139,8 +139,8 @@ router.get('/terms', (req, res) => res.render('terms', { title: 'Terms of servic
 router.get('/affiliates', (req, res) => res.render('affiliates', { title: 'Earn with HollaTap' }));
 
 router.get('/robots.txt', (req, res) => {
-  const rules = ['Allow: /$', 'Allow: /instant', 'Allow: /upgrade', 'Allow: /for-teams', 'Allow: /for/', 'Allow: /guides/', 'Allow: /demo', 'Allow: /affiliates',
-    'Allow: /signup', 'Allow: /privacy', 'Allow: /terms', 'Allow: /brand/', 'Allow: /css/', 'Allow: /js/', 'Disallow: /'];
+  const rules = ['Allow: /$', 'Allow: /instant', 'Allow: /upgrade', 'Allow: /for-teams', 'Allow: /for/', 'Allow: /guides/', 'Allow: /blog', 'Allow: /demo', 'Allow: /affiliates',
+    'Allow: /signup', 'Allow: /privacy', 'Allow: /terms', 'Allow: /brand/', 'Allow: /img/', 'Allow: /css/', 'Allow: /js/', 'Disallow: /'];
   // Search engines and AI search assistants may read the public pages; cards and accounts stay private.
   const bots = ['Googlebot', 'Bingbot', 'GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'Google-Extended', 'PerplexityBot', 'ClaudeBot', 'Claude-SearchBot', 'Applebot', '*'];
   res.type('text/plain').send(bots.map((b) => [`User-agent: ${b}`, ...rules].join('\n')).join('\n\n') + `\n\nSitemap: ${config.baseUrl}/sitemap.xml\n`);
@@ -162,6 +162,7 @@ router.get('/unsubscribe/:id/:token', async (req, res) => {
 router.get('/sitemap.xml', (req, res) => {
   const pages = [['/', '1.0', 'weekly'], ['/for-teams', '0.9', 'weekly'], ['/upgrade', '0.8', 'weekly'], ['/instant', '0.8', 'monthly'],
     ['/for/restaurants', '0.8', 'monthly'], ['/for/real-estate', '0.8', 'monthly'], ['/guides/nfc-business-card-price-nigeria', '0.8', 'monthly'],
+    ...require('./blog').blogPaths.map((u) => [u, u === '/blog' ? '0.8' : '0.7', u === '/blog' ? 'weekly' : 'monthly']),
     ['/demo', '0.6', 'monthly'], ['/signup', '0.6', 'monthly'], ['/affiliates', '0.4', 'monthly'], ['/privacy', '0.2', 'yearly'], ['/terms', '0.2', 'yearly']];
   const today = new Date().toISOString().slice(0, 10);
   res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages
