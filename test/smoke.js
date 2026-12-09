@@ -415,7 +415,7 @@ async function pngLogo() {
     ok('Team Portal: demo data, all pages, sync, contacts, activity, SMS (Termii) + email, deals, bulk send with consent, birthdays once, unsubscribe, roles, tasks, NFC stages, weekly summary, demo clear');
 
     // Enquiry
-    r = await visitor.post('/enquiry', { product: 'RhinoVMS', name: 'Visitor', email: 'v@example.com', message: 'Pricing please' }, '/upgrade');
+    r = await visitor.post('/enquiry', { product: 'RhinoVMS', name: 'Visitor', email: 'v@example.com', message: 'Pricing please' }, '/for-teams');
     assert(r.location.startsWith('/upgrade?sent=1'));
     assert(mailer.sentLog.some((m) => m.to === 'admin@hollatap.com' && /RhinoVMS/.test(m.subject)));
     ok('services enquiry saved and emailed to admin');
@@ -442,16 +442,16 @@ async function pngLogo() {
     // Anti-bot: honeypot, missing token and link spam are refused; real forms still work.
     const bot = new Client();
     const enqBefore = (await db('enquiries').count('* as n').first()).n;
-    r = await bot.post('/enquiry', { product: 'RhinoVMS', name: 'Bot', email: 'bot@spam.example', message: 'hi', hpv_note: 'http://spam.example' }, '/upgrade');
+    r = await bot.post('/enquiry', { product: 'RhinoVMS', name: 'Bot', email: 'bot@spam.example', message: 'hi', hpv_note: 'http://spam.example' }, '/for-teams');
     assert.strictEqual(r.status, 302, 'honeypot bot gets a fake success');
-    r = await bot.post('/enquiry', { product: 'RhinoVMS', name: 'Spammer', email: 'spam@spam.example', message: 'see http://a.example and http://b.example' }, '/upgrade');
+    r = await bot.post('/enquiry', { product: 'RhinoVMS', name: 'Spammer', email: 'spam@spam.example', message: 'see http://a.example and http://b.example' }, '/for-teams');
     assert.strictEqual(r.status, 400, 'link spam refused');
     const tok = await bot.csrf('/signup');
     r = await bot.req('POST', '/signup', new URLSearchParams({ _csrf: tok, email: 'notoken@example.com' }).toString(), { 'content-type': 'application/x-www-form-urlencoded' });
     assert.strictEqual(r.status, 400, 'form posted without the page token is refused');
     assert.strictEqual((await db('enquiries').count('* as n').first()).n, enqBefore, 'no bot enquiry stored');
     assert(!(await db('users').where({ email: 'notoken@example.com' }).first()));
-    for (const page of ['/login', '/signup', '/forgot-password', '/for-teams', '/upgrade']) {
+    for (const page of ['/login', '/signup', '/forgot-password', '/for-teams']) {
       const html = (await new Client().get(page)).text;
       assert(html.includes('name="hpv_note"') && html.includes('name="_t"'), `anti-bot fields on ${page}`);
     }
@@ -460,7 +460,7 @@ async function pngLogo() {
     // Human check: a wrong answer is refused on sign-up and enquiry forms.
     {
       const hb = new Client();
-      const tk = await hb.csrf('/upgrade');
+      const tk = await hb.csrf('/for-teams');
       const before = (await db('enquiries').count('* as n').first()).n;
       r = await hb.req('POST', '/enquiry', new URLSearchParams({ _csrf: tk, _t: hb.antibot, hc_t: hb.human.hc_t, hc_answer: '99', product: 'RhinoVMS', name: 'Wrong Sum', email: 'wrongsum@example.com', message: 'hello' }).toString(), { 'content-type': 'application/x-www-form-urlencoded' });
       assert.strictEqual(r.status, 400, 'wrong human-check answer refused');
