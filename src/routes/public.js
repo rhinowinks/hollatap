@@ -140,7 +140,7 @@ router.get('/affiliates', (req, res) => res.render('affiliates', { title: 'Earn 
 
 router.get('/robots.txt', (req, res) => {
   const rules = ['Allow: /$', 'Allow: /instant', 'Allow: /upgrade', 'Allow: /for-teams', 'Allow: /for/', 'Allow: /guides/', 'Allow: /blog', 'Allow: /demo', 'Allow: /affiliates',
-    'Allow: /signup', 'Allow: /privacy', 'Allow: /terms', 'Allow: /brand/', 'Allow: /img/', 'Allow: /css/', 'Allow: /js/', 'Disallow: /'];
+    'Allow: /signup', 'Allow: /sitemap.xml', 'Allow: /privacy', 'Allow: /terms', 'Allow: /brand/', 'Allow: /img/', 'Allow: /css/', 'Allow: /js/', 'Disallow: /'];
   // Search engines and AI search assistants may read the public pages; cards and accounts stay private.
   const bots = ['Googlebot', 'Bingbot', 'GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'Google-Extended', 'PerplexityBot', 'ClaudeBot', 'Claude-SearchBot', 'Applebot', '*'];
   res.type('text/plain').send(bots.map((b) => [`User-agent: ${b}`, ...rules].join('\n')).join('\n\n') + `\n\nSitemap: ${config.baseUrl}/sitemap.xml\n`);
