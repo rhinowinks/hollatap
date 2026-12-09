@@ -475,7 +475,7 @@ async function pngLogo() {
       let b = await c.get('/blog');
       assert.strictEqual(b.status, 200, 'blog index');
       const links = [...b.text.matchAll(/href="(\/blog\/[a-z0-9-]+)"/g)].map((m) => m[1]);
-      assert(new Set(links).size >= 13, 'blog lists 13 articles');
+      assert(new Set(links).size >= 16, 'blog lists 16 articles');
       for (const u of new Set(links)) {
         const p = await c.get(u);
         assert.strictEqual(p.status, 200, u);
@@ -484,7 +484,7 @@ async function pngLogo() {
       assert.strictEqual((await c.get('/blog/not-a-post')).status, 404, 'unknown post 404');
       const sm = (await c.get('/sitemap.xml')).text;
       assert(/\/blog\/there-is-love-in-sharing/.test(sm), 'blog in sitemap');
-      ok('blog: index, 13 articles, schema, images and sitemap');
+      ok('blog: index, 16 articles, schema, images and sitemap');
     }
 
     console.log('\nAll smoke tests passed.');

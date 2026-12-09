@@ -14,6 +14,74 @@ const PUBLISHED = '2026-12-09';
 function posts() {
   return [
     {
+      slug: 'best-digital-business-card-apps-nigeria',
+      tag: 'Comparison', image: 'compare-apps', imageAlt: 'Illustration comparing card apps priced in dollars with HollaTap priced in naira',
+      title: 'Best digital business card apps in Nigeria: HollaTap vs Popl vs Blinq vs HiHello',
+      seoTitle: 'Best Digital Business Card Apps in Nigeria (Paid in Naira): HollaTap vs Popl vs Blinq vs HiHello',
+      description: 'Comparing the best digital business card apps for Nigerians in 2026: HollaTap, Popl, Blinq and HiHello. Prices, Naira payments, NFC card delivery in Lagos and team features.',
+      keywords: 'best digital business card app Nigeria, Popl alternative Nigeria, Blinq alternative, HiHello alternative, digital business card pay in naira, NFC business card Paystack',
+      date: '2026-12-09',
+      lead: 'Popl, Blinq and HiHello are popular digital business card apps worldwide. For professionals and companies in Nigeria, the questions are simple: can I pay in Naira, can I get a physical tap card delivered quickly, and who do I call when I need help? Here is a fair comparison, with prices as listed on each company\'s site in December 2026.',
+      body: [
+        ['What to look for', 'A good digital business card app should let people save your contact with one tap, work on iPhone and Android without an app on their side, give you a QR code and a link to share on WhatsApp, and collect the details of people you meet. For companies, you also need one dashboard, a locked brand design and a way to switch off cards when staff leave.'],
+        ['HollaTap: built for Nigeria', `HollaTap is made in Lagos by Rhinowinks LLC. The free plan gives you 2 cards with a QR code and link. Pro is ${naira(P.proFounding)} a year at the founding price, and NFC tap cards are ${naira(P.nfcCard)}, delivered in Lagos in 2 to 3 working days. Teams is ${naira(P.teamSeat)} per staff a year, or ${naira(P.teamSeat50)} from 50 staff. You pay in Naira through Paystack by card, bank transfer or USSD, and support is on WhatsApp.`],
+        ['Popl', 'Popl is a well-known US platform with strong event and CRM features. It has a free plan; Pro is listed at $7.99 a month and Pro+ at $14.99 a month, and Teams is priced per member, with a minimum of 5 members. Prices are in US dollars, so you need a card that works for dollar payments, and the cost moves with the exchange rate.'],
+        ['Blinq', 'Blinq is a polished app from Australia with good design tools and team management. It has a free plan; Premium is listed at $9.99 a month, and Business is charged per card per month with a minimum of 5 cards. Like Popl, it bills in dollars.'],
+        ['HiHello', 'HiHello is a US app with a generous free plan, email signatures and a card scanner. Professional is listed at about $8 a month (less when billed yearly), and Business is priced per user. It also bills in dollars.'],
+        ['Which should you choose?', `If you need deep US CRM integrations and you already pay for tools in dollars, the international apps are solid choices. If you want to pay in Naira, get a physical tap card delivered in Lagos within days, and talk to a local team on WhatsApp, HollaTap is built for you, and you can start free today with no card details.`],
+      ],
+      faq: [
+        ['Which digital business card app accepts Naira?', `HollaTap charges in Naira through Paystack. Pro is ${naira(P.proFounding)} a year at the founding price, and NFC cards are ${naira(P.nfcCard)}.`],
+        ['Is there a free digital business card app in Nigeria?', 'Yes. HollaTap, Popl, Blinq and HiHello all have free plans. HollaTap\'s free plan includes 2 cards with a QR code and link.'],
+        ['Are these prices final?', 'International prices are as listed on each company\'s website in December 2026 and can change. Check their sites before you buy.'],
+      ],
+    },
+    {
+      slug: 'nfc-google-review-cards-for-restaurants-and-salons-lagos',
+      tag: 'Restaurants and salons', image: 'restaurant-reviews', imageAlt: 'Illustration of a tap card opening a five-star Google review page',
+      title: 'How Lagos restaurants and salons get more Google reviews with NFC cards',
+      seoTitle: 'NFC Google Review Cards for Restaurants, Salons and Shops in Lagos | HollaTap',
+      description: 'Restaurants, salons, barbers and shops in Lagos use NFC tap cards and QR stands to collect more Google reviews, share menus and take WhatsApp orders. Here is how.',
+      keywords: 'Google review NFC card Nigeria, get more Google reviews Lagos, restaurant QR code menu Nigeria, salon Google reviews, NFC review stand Lagos, digital menu Lagos',
+      date: '2026-12-09',
+      lead: 'When people in Lagos look for a restaurant, salon or barber, they check Google Maps first, and they pick the place with more and better reviews. Most happy customers would leave a review if you asked at the right moment and made it easy. A tap card on the counter does exactly that.',
+      body: [
+        ['Why reviews matter so much', 'Google reviews decide who shows up first on Maps and who gets the visit. A business with 300 recent reviews looks safer than one with 12, even if the food or the haircut is just as good. More reviews also give you more words that match what people search, such as "best suya in Lekki" or "braids in Yaba".'],
+        ['Ask at the right moment', 'The best time to ask for a review is when the customer is happiest: when the plate is cleared, the haircut is done or the order is handed over. A card on the table or at the counter that says "Tap to review us" turns that moment into a review in under a minute.'],
+        ['How the tap works', 'Link a HollaTap card to your Google review page. The customer taps the card with their phone, the review page opens and they tap the stars. Phones without NFC scan the QR code on the back instead. No app is needed.'],
+        ['One card for the menu, another for reviews', 'The free plan gives you 2 cards, so you can point one to your menu and one to your Google review link. Change the menu or prices and every table card updates at once, with nothing to reprint.'],
+        ['Orders and bookings on WhatsApp', 'Add your WhatsApp and booking link so customers can order again or book their next appointment before they leave. Their phone saves your number with your business name, so you are easy to find next time.'],
+        ['Keep it honest', 'Ask every customer, not only the happiest ones, and never pay for reviews or offer rewards for five stars. Google can remove reviews that break its rules. Real, steady reviews from real customers are what lift you on Maps.'],
+      ],
+      faq: [
+        ['Can an NFC card open my Google review page?', 'Yes. Set your card to your Google review link and a tap opens it on the customer\'s phone.'],
+        ['How much does it cost?', `The digital card is free. Physical NFC tap cards are ${naira(P.nfcCard)} each, delivered in Lagos in 2 to 3 working days.`],
+      ],
+    },
+    {
+      slug: 'nigerian-companies-replacing-paper-cards-with-team-nfc-cards',
+      tag: 'For companies', image: 'team-cards', imageAlt: 'Illustration of a stack of branded team tap cards',
+      title: 'Why Nigerian companies are replacing paper business cards with team NFC cards',
+      seoTitle: 'Team NFC Business Cards for Companies in Nigeria: Bulk Branded Staff Cards | HollaTap',
+      description: 'Banks, estate firms, FMCG and oil and gas companies in Nigeria are moving staff from paper business cards to branded team NFC cards. The costs, the control and how to switch.',
+      keywords: 'bulk NFC business cards Nigeria, corporate NFC cards Nigeria, branded staff business cards Lagos, company digital business cards, team business cards Nigeria, employee business cards',
+      date: '2026-12-09',
+      lead: 'For a company with 50, 200 or 1,000 staff, business cards are a quiet but steady cost: print runs, reprints for every promotion and new number, and boxes of cards that leave with staff who resign. More Nigerian companies are switching their teams to branded NFC cards managed from one dashboard.',
+      body: [
+        ['The hidden cost of paper', `A pack of 100 cards costs about ${naira(PAPER_PACK)} in Lagos. If 100 staff each use 500 cards a year, that is about ${paperYear(50000)} a year on printing, before reprints for promotions, rebrands and new phone numbers.`],
+        ['What a team NFC card does', 'Each staff member gets a physical card in your company design. A tap on any phone saves their name, title, direct line, WhatsApp and the company website. The same card has a QR code and a link to share on WhatsApp and email.'],
+        ['Control from one dashboard', 'Lock the company design so every card is on brand. Invite staff from a spreadsheet, approve cards and update titles after promotions. When someone leaves, switch off their card and their contacts and leads stay with the company.'],
+        ['See what your teams are doing', 'Teams shows card views, saves and leads for each staff member, so sales and marketing heads can see which reps are meeting prospects and following up.'],
+        ['What it costs', `HollaTap Teams is ${naira(P.teamSeat)} per staff a year, or ${naira(P.teamSeat50)} per staff from 50 staff. Branded staff tap cards are ${naira(P.nfcCard)} per card, included from ${P.teamCardIncludedFrom} staff. For 100 staff, that is ${naira(P.teamSeat50 * 100)} a year for the platform.`],
+        ['How to switch', 'Start with one team, such as sales or relationship managers. Set up your company design, import the team, order their cards and run both for a month. Most companies then move every customer-facing role across. Book a demo and we will walk you through it.'],
+      ],
+      faq: [
+        ['Can we order branded NFC cards in bulk?', `Yes. Branded staff tap cards are ${naira(P.nfcCard)} per card, included from ${P.teamCardIncludedFrom} staff, and delivered in Lagos in 2 to 3 working days.`],
+        ['Can staff keep their cards when they change roles?', 'Yes. Update their title or department and the same card shows the new details.'],
+        ['What happens to leads when staff leave?', 'An admin switches off the card. Leads and contacts stay in the company dashboard.'],
+      ],
+    },
+    {
       slug: 'detty-december-nfc-digital-business-cards',
       tag: 'Detty December', image: 'detty-december', imageAlt: 'Illustration of a HollaTap tap card sharing a contact with a phone, with festive confetti',
       title: 'Detty December: carry tap cards, leave the paper at home',
@@ -282,6 +350,38 @@ function posts() {
   ].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)).map((p) => ({ date: PUBLISHED, ...p, url: `/blog/${p.slug}`, minutes: Math.max(3, Math.round(p.body.reduce((n, [h, t]) => n + h.split(' ').length + t.split(' ').length, p.lead.split(' ').length) / 200)) }));
 }
 
+// Hand-picked "keep reading" links and the sales page each article should send readers to.
+const RELATED = {
+  'digital-business-cards-for-ceos': ['nigerian-companies-replacing-paper-cards-with-team-nfc-cards', 'digital-business-cards-for-hr-teams', 'nfc-business-cards-for-oil-and-gas-managers'],
+  'digital-business-cards-for-hr-teams': ['nigerian-companies-replacing-paper-cards-with-team-nfc-cards', 'digital-business-cards-for-ceos', 'digital-business-cards-for-government-officials'],
+  'nfc-business-cards-for-bank-marketing-teams': ['digital-business-cards-for-fmcg-sales-and-marketing', 'nfc-business-cards-for-oil-and-gas-managers', 'nigerian-companies-replacing-paper-cards-with-team-nfc-cards'],
+  'digital-business-cards-for-fmcg-sales-and-marketing': ['nfc-business-cards-for-bank-marketing-teams', 'nfc-google-review-cards-for-restaurants-and-salons-lagos', 'nigerian-companies-replacing-paper-cards-with-team-nfc-cards'],
+  'nfc-business-cards-for-oil-and-gas-managers': ['nfc-business-cards-for-bank-marketing-teams', 'digital-business-cards-for-government-officials', 'digital-business-cards-for-ceos'],
+  'digital-business-cards-for-government-officials': ['digital-business-cards-for-hr-teams', 'nfc-business-cards-for-oil-and-gas-managers', 'why-nfc-is-the-future-of-business-cards'],
+  'why-nfc-is-the-future-of-business-cards': ['paper-business-cards-vs-nfc-tap-cards-cost', 'best-digital-business-card-apps-nigeria', 'create-free-digital-business-card-in-3-steps'],
+  'paper-business-cards-vs-nfc-tap-cards-cost': ['why-nfc-is-the-future-of-business-cards', 'digital-business-cards-for-real-estate-agents', 'free-digital-business-card-for-small-business-owners'],
+  'digital-business-cards-for-real-estate-agents': ['free-digital-business-card-for-small-business-owners', 'paper-business-cards-vs-nfc-tap-cards-cost', 'there-is-love-in-sharing'],
+  'free-digital-business-card-for-small-business-owners': ['nfc-google-review-cards-for-restaurants-and-salons-lagos', 'create-free-digital-business-card-in-3-steps', 'digital-business-cards-for-real-estate-agents'],
+  'create-free-digital-business-card-in-3-steps': ['there-is-love-in-sharing', 'free-digital-business-card-for-small-business-owners', 'best-digital-business-card-apps-nigeria'],
+  'there-is-love-in-sharing': ['create-free-digital-business-card-in-3-steps', 'detty-december-nfc-digital-business-cards', 'free-digital-business-card-for-small-business-owners'],
+  'detty-december-nfc-digital-business-cards': ['there-is-love-in-sharing', 'why-nfc-is-the-future-of-business-cards', 'create-free-digital-business-card-in-3-steps'],
+  'best-digital-business-card-apps-nigeria': ['paper-business-cards-vs-nfc-tap-cards-cost', 'create-free-digital-business-card-in-3-steps', 'nigerian-companies-replacing-paper-cards-with-team-nfc-cards'],
+  'nfc-google-review-cards-for-restaurants-and-salons-lagos': ['free-digital-business-card-for-small-business-owners', 'digital-business-cards-for-fmcg-sales-and-marketing', 'create-free-digital-business-card-in-3-steps'],
+  'nigerian-companies-replacing-paper-cards-with-team-nfc-cards': ['digital-business-cards-for-hr-teams', 'nfc-business-cards-for-bank-marketing-teams', 'digital-business-cards-for-ceos'],
+};
+const TEAMS_NEXT = ['Cards for your whole team', 'See how HollaTap Teams works: one dashboard, your company design and branded staff tap cards.', '/for-teams', 'See HollaTap Teams'];
+const NEXT = {
+  'digital-business-cards-for-ceos': TEAMS_NEXT, 'digital-business-cards-for-hr-teams': TEAMS_NEXT, 'nfc-business-cards-for-bank-marketing-teams': TEAMS_NEXT,
+  'digital-business-cards-for-fmcg-sales-and-marketing': TEAMS_NEXT, 'nfc-business-cards-for-oil-and-gas-managers': TEAMS_NEXT, 'digital-business-cards-for-government-officials': TEAMS_NEXT,
+  'nigerian-companies-replacing-paper-cards-with-team-nfc-cards': TEAMS_NEXT,
+  'digital-business-cards-for-real-estate-agents': ['Built for estate agents', 'See how agents use HollaTap at viewings, on yard signs and on WhatsApp.', '/for/real-estate', 'HollaTap for estate agents'],
+  'paper-business-cards-vs-nfc-tap-cards-cost': ['NFC card prices in Nigeria', 'Our full guide to what NFC business cards cost and what you get for the money.', '/guides/nfc-business-card-price-nigeria', 'Read the price guide'],
+  'why-nfc-is-the-future-of-business-cards': ['NFC card prices in Nigeria', 'What NFC business cards cost, and what to check before you buy one.', '/guides/nfc-business-card-price-nigeria', 'Read the price guide'],
+  'best-digital-business-card-apps-nigeria': ['Compare the plans', 'See exactly what is free and what Pro and Teams add, in Naira.', '/upgrade', 'See HollaTap pricing'],
+  'nfc-google-review-cards-for-restaurants-and-salons-lagos': ['Built for restaurants and shops', 'Menus, Google reviews and WhatsApp orders from one tap card.', '/for/restaurants', 'HollaTap for restaurants and shops'],
+  'free-digital-business-card-for-small-business-owners': ['Built for restaurants and shops', 'Menus, Google reviews and WhatsApp orders from one tap card.', '/for/restaurants', 'HollaTap for restaurants and shops'],
+};
+
 const B = () => config.baseUrl;
 const publisher = () => ({ '@type': 'Organization', name: 'HollaTap', url: `${B()}/`, logo: { '@type': 'ImageObject', url: `${B()}/brand/app-icon-192.png` }, parentOrganization: { '@type': 'Organization', name: config.company, url: 'https://rhinowinks.xyz' } });
 
@@ -300,10 +400,12 @@ router.get('/blog/:slug', (req, res, next) => {
   const list = posts();
   const post = list.find((p) => p.slug === req.params.slug);
   if (!post) return next();
-  const related = list.filter((p) => p.slug !== post.slug).slice(0, 3);
+  const picks = (RELATED[post.slug] || []).map((sl) => list.find((p) => p.slug === sl)).filter(Boolean);
+  const related = picks.concat(list.filter((p) => p.slug !== post.slug && !picks.includes(p))).slice(0, 3);
+  const nextStep = NEXT[post.slug] || null;
   res.render('blog-post', {
     title: post.title, seoTitle: post.seoTitle, description: post.description, keywords: post.keywords,
-    canonical: post.url, ogImage: `/img/blog/${post.image}.webp`, ogType: 'article', marketing: true, post, related,
+    canonical: post.url, ogImage: `/img/blog/${post.image}.webp`, ogType: 'article', marketing: true, post, related, next: nextStep,
     jsonld: {
       '@context': 'https://schema.org',
       '@graph': [

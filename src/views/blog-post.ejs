@@ -14,6 +14,7 @@
       <aside class="blog-cta"><b>Try it free.</b> Make your HollaTap card in two minutes and share it on WhatsApp today. <a href="/signup">Make my free card</a></aside>
       <% } %>
     <% }) %>
+    <% if (next) { %><aside class="blog-next"><b><%= next[0] %></b><p><%= next[1] %></p><a class="btn" href="<%= next[2] %>"><%= next[3] %></a></aside><% } %>
     <h2>Questions</h2>
     <% post.faq.forEach(([q, a]) => { %><details><summary><%= q %></summary><p><%= a %></p></details><% }) %>
     <p style="margin-top:28px;display:flex;gap:12px;flex-wrap:wrap"><a class="btn primary" href="/signup">Start free</a><a class="btn" href="/for-teams">Cards for my company</a><a class="btn" href="<%= config.demoBookingUrl %>" target="_blank" rel="noopener">Book a demo</a></p>
