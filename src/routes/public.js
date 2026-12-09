@@ -53,6 +53,7 @@ router.get('/', async (req, res) => {
     seoTitle: 'Free Digital Business Card & Custom NFC Tap Cards in Nigeria | HollaTap',
     description: `Create a free digital business card in 2 minutes or order custom NFC tap cards in Lagos (${naira(P.nfcCard)}, delivered in 2 to 3 working days). One-tap contact save, WhatsApp links and team dashboards. Pay with Paystack.`,
     canonical: '/',
+    blogPosts: require('./blog').posts(),
     founding, marketing: true, demoQr: await qrSvg(`${siteUrl(req)}/demo`),
     jsonld: {
       '@context': 'https://schema.org',

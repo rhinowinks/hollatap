@@ -235,3 +235,14 @@ section h2{font-size:clamp(28px,3.6vw,44px);letter-spacing:-.025em;line-height:1
 .blog-cta{background:var(--sand);border-left:4px solid var(--orange);border-radius:12px;padding:16px 18px;margin:28px 0;font-size:16px}
 .blog-cta a{font-weight:800;color:var(--orange-strong)}
 .blog-cta-band{background:var(--sand)}
+.blog-card h3{font-size:19px;line-height:1.3;margin:0 18px;letter-spacing:-.01em}
+.blog-card:hover h3,.blog-card:focus-visible h3{color:var(--orange-strong)}
+.h-blog{padding:72px 0;background:var(--sand)}
+.h-blog-head{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:28px}
+.h-blog-head h2{margin:0}
+.h-blog-more{border-top:1px solid var(--border);padding-top:20px}
+.h-blog-more h3{font-size:17px;margin:0 0 10px}
+.h-blog-more ul{list-style:none;margin:0;padding:0;columns:2;column-gap:40px}
+.h-blog-more li{break-inside:avoid;padding:6px 0}
+.h-blog-more a{font-weight:600}
+@media (max-width:720px){.h-blog-more ul{columns:1}}

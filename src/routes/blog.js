@@ -14,6 +14,29 @@ const PUBLISHED = '2026-12-09';
 function posts() {
   return [
     {
+      slug: 'detty-december-nfc-digital-business-cards',
+      tag: 'Detty December', image: 'detty-december', imageAlt: 'Illustration of a HollaTap tap card sharing a contact with a phone, with festive confetti',
+      title: 'Detty December: carry tap cards, leave the paper at home',
+      seoTitle: 'Detty December Networking: Carry NFC and Digital Business Cards in Lagos | HollaTap',
+      description: 'Detty December in Lagos means concerts, owambes, beach days and homecoming parties full of new contacts. Share yours with a tap or a link, not a soggy paper card.',
+      keywords: 'Detty December Lagos, December networking Nigeria, Lagos December events, owambe networking, IJGB, NFC business card Lagos, digital business card WhatsApp',
+      date: '2026-12-09',
+      lead: 'December in Lagos is the busiest networking season of the year. Concerts, weddings, owambes, beach parties, alumni nights and homecoming dinners bring everyone back to town at once. You will meet the investor, the client and the old classmate who now runs a company. There is no room in your outfit, or your night, for a box of paper cards.',
+      body: [
+        ['The best contacts of the year happen in December', 'Diaspora returnees, business owners on break and decision-makers with free evenings are all in one city. Many of the deals, hires and collaborations that start in January began with "let me get your number" at a December event. Make sure they get it right.'],
+        ['No pockets, no problem', 'Party outfits do not have room for a card holder, and paper cards end up wet, crushed or left on a table. A HollaTap NFC card fits in your phone case. Tap it on their phone and your name, photo, WhatsApp and Instagram save in a second, even with loud music and bad lighting.'],
+        ['Your phone is your card', `Forgot the card? Open your HollaTap QR code on your phone and let them scan it, or send your card link on WhatsApp before the conversation ends. The digital card is free, so there is nothing to run out of. Paper cards cost about ${naira(perCard)} each, and most of them never make it past the after-party.`],
+        ['Save the people you meet too', 'Everyone who opens your card can send you their details with one tap. Wake up on Boxing Day with a list of the people you met, with names and numbers, instead of trying to remember "the tall guy from the wedding".'],
+        ['Made for returnees and visitors', 'If you are home for the holidays, your card works on any phone in Nigeria or abroad, with no app needed. Add your international number, LinkedIn and email so new contacts can keep in touch after you fly back.'],
+        ['Get set before the big nights', `Make your free digital card in two minutes at hollatap.com/signup. Want the tap card in your pocket for the season? It is ${naira(P.nfcCard)}, delivered in Lagos in 2 to 3 working days, so order early.`],
+      ],
+      faq: [
+        ['Will a tap card work at a loud, dark party?', 'Yes. The tap does not need light or quiet. If a phone does not read NFC, the QR code on the back works too.'],
+        ['Can I share my card on WhatsApp?', 'Yes. Every HollaTap card has its own link. Send it on WhatsApp, post it in your status or add it to your Instagram bio.'],
+        ['How fast can I get an NFC card in Lagos?', `NFC cards are ${naira(P.nfcCard)} and are delivered in Lagos in 2 to 3 working days.`],
+      ],
+    },
+    {
       slug: 'digital-business-cards-for-ceos',
       tag: 'For CEOs', image: 'ceo', imageAlt: 'A CEO leading a meeting with his team in a Lagos office',
       title: 'Why CEOs in Nigeria are switching to digital business cards',
@@ -256,7 +279,7 @@ function posts() {
         ['Can I earn from sharing HollaTap?', 'Yes. Invite friends for account credit, or join the affiliate programme to earn commission on sales.'],
       ],
     },
-  ].map((p) => ({ ...p, date: PUBLISHED, url: `/blog/${p.slug}`, minutes: Math.max(3, Math.round(p.body.reduce((n, [h, t]) => n + h.split(' ').length + t.split(' ').length, p.lead.split(' ').length) / 200)) }));
+  ].map((p) => ({ date: PUBLISHED, ...p, url: `/blog/${p.slug}`, minutes: Math.max(3, Math.round(p.body.reduce((n, [h, t]) => n + h.split(' ').length + t.split(' ').length, p.lead.split(' ').length) / 200)) }));
 }
 
 const B = () => config.baseUrl;
@@ -297,4 +320,5 @@ router.get('/blog/:slug', (req, res, next) => {
 });
 
 router.blogPaths = ['/blog', ...posts().map((p) => p.url)];
+router.posts = posts;
 module.exports = router;
