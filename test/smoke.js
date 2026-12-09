@@ -61,6 +61,18 @@ class Client {
     if (file) fd.append(file.field, new Blob([file.data], { type: file.type }), file.name);
     return this.req('POST', url, fd);
   }
+  async panelSetup(username, password = 'ControlPanel2026x') {
+    const totpLib = require('../src/lib/totp');
+    let r = await this.get('/admin');
+    assert.strictEqual(r.location, '/admin/setup', 'staff without a panel login are sent to setup');
+    r = await this.get('/admin/setup');
+    const secret = r.text.match(/class="gate-key">([^<]+)</)[1].replace(/\s/g, '');
+    r = await this.post('/admin/setup', { username, password, confirm: password, code: totpLib.codeAt(secret, totpLib.stepNow()) }, '/admin/setup');
+    assert.strictEqual(r.status, 200, 'panel setup done');
+    assert(/Save your recovery codes/.test(r.text));
+    this.panel = { username, password, secret, recovery: [...r.text.matchAll(/<li><code>([A-F0-9-]+)<\/code>/g)].map((m) => m[1]) };
+    return r;
+  }
   async code(email) {
     const mail = [...mailer.sentLog].reverse().find((m) => m.to === email && /\d{6}/.test(m.text || ''));
     return mail.text.match(/\d{6}/)[0];
@@ -315,6 +327,32 @@ async function pngLogo() {
     // Admin + NFC batch + claim
     const admin = new Client();
     await admin.login('admin@hollatap.com');
+    {
+      // Control panel: an emailed code alone never opens it; username + password + authenticator does.
+      const totpLib = require('../src/lib/totp');
+      assert.strictEqual((await new Client().get('/admin')).location, '/admin/login', 'signed-out visitors go to the panel login');
+      await admin.panelSetup('hqowner');
+      assert.strictEqual((await admin.get('/admin')).status, 200, 'panel open after setup');
+      const again = new Client();
+      await again.login('admin@hollatap.com');
+      assert.strictEqual((await again.get('/admin')).location, '/admin/login', 'email code alone does not open the panel');
+      let rr = await again.post('/admin/login', { username: 'hqowner', password: 'ControlPanel2026x', code: '000000' }, '/admin/login');
+      assert.strictEqual(rr.status, 401, 'wrong authenticator code refused');
+      rr = await again.post('/admin/login', { username: 'hqowner', password: 'wrong-password-1', code: totpLib.codeAt(admin.panel.secret, totpLib.stepNow() + 1) }, '/admin/login');
+      assert.strictEqual(rr.status, 401, 'wrong password refused');
+      const fresh = new Client();
+      rr = await fresh.post('/admin/login', { username: 'hqowner', password: 'ControlPanel2026x', code: totpLib.codeAt(admin.panel.secret, totpLib.stepNow() + 1) }, '/admin/login');
+      assert.strictEqual(rr.location, '/admin', 'username + password + code signs in');
+      assert.strictEqual((await fresh.get('/admin/users')).status, 200);
+      const replay = new Client();
+      rr = await replay.post('/admin/login', { username: 'hqowner', password: 'ControlPanel2026x', code: totpLib.codeAt(admin.panel.secret, totpLib.stepNow() + 1) }, '/admin/login');
+      assert.strictEqual(rr.status, 401, 'a used code cannot be replayed');
+      rr = await replay.post('/admin/login', { username: 'hqowner', password: 'ControlPanel2026x', code: admin.panel.recovery[0] }, '/admin/login');
+      assert.strictEqual(rr.location, '/admin', 'recovery code works once');
+      rr = await new Client().post('/admin/login', { username: 'hqowner', password: 'ControlPanel2026x', code: admin.panel.recovery[0] }, '/admin/login');
+      assert.strictEqual(rr.status, 401, 'recovery code cannot be reused');
+      ok('control panel: separate login with username, password and authenticator; email code alone refused; no replay; recovery codes');
+    }
     for (const p of ['/admin', '/admin/users', '/admin/payments', '/admin/enquiries', '/admin/promos', '/admin/affiliates', '/admin/nfc']) {
       r = await admin.get(p);
       assert.strictEqual(r.status, 200, p);
@@ -392,6 +430,7 @@ async function pngLogo() {
       r = await admin.post('/admin/staff', { email: 'sales1@hollatap.com', role: 'sales', name: 'Sales One' }, '/admin/staff');
       const sales = new Client();
       await sales.login('sales1@hollatap.com');
+      await sales.panelSetup('sales.one');
       r = await sales.get('/admin/contacts'); assert.strictEqual(r.status, 200, 'sales sees contacts');
       r = await sales.get('/admin/revenue'); assert.strictEqual(r.status, 403, 'sales blocked from revenue');
       r = await sales.get('/admin/staff'); assert.strictEqual(r.status, 403, 'sales blocked from staff');

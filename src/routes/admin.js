@@ -12,10 +12,17 @@ const demo = require('../lib/demo');
 const router = express.Router();
 
 // ---------- access ----------
+const { panelOk } = require('./adminauth');
 router.use('/admin', (req, res, next) => {
   const role = crm.roleOf(req.user);
-  if (!req.user) { req.session.next = req.originalUrl; return res.redirect('/login'); }
+  // The control panel has its own login (username, password, authenticator code); an emailed code alone never opens it.
+  if (!req.user) { req.session.panelNext = req.originalUrl; return res.redirect('/admin/login'); }
   if (!role) return res.status(404).render('error', { title: 'Not found', message: 'Page not found.' });
+  if (!panelOk(req)) {
+    if (!req.user.panel_setup_at) return res.redirect('/admin/setup');
+    req.session.panelNext = req.originalUrl;
+    return res.redirect('/admin/login');
+  }
   res.locals.role = role;
   res.locals.perms = role === 'owner' ? ['dashboard', 'contacts', 'pipeline', 'tasks', 'messages', 'bulk', 'occasions', 'money', 'nfc', 'affiliates', 'staff', 'reports', 'settings', 'demo', 'users', 'promos', 'enquiries']
     : role === 'sales' ? ['dashboard', 'contacts', 'pipeline', 'tasks', 'messages', 'occasions', 'nfc', 'enquiries'] : ['dashboard', 'contacts', 'tasks', 'messages', 'nfc'];
@@ -631,6 +638,15 @@ router.post('/admin/staff', need('staff'), async (req, res) => {
   await mailer.send({ to: email, subject: 'You have access to the HollaTap Team Portal', title: 'Welcome to the team', html: `<p>You now have <b>${role}</b> access to the HollaTap Team Portal.</p><p>Log in at <a href="${config.baseUrl}/login" style="color:#C2410C">hollatap.com/login</a> with this email. We'll send you a 6-digit code. Then open <a href="${config.baseUrl}/admin" style="color:#C2410C">the Team Portal</a>.</p>`, text: `You now have ${role} access to the HollaTap Team Portal: ${config.baseUrl}/admin` }).catch(() => {});
   flash(req, 'success', `${email} can now use the Team Portal as ${role}.`);
   res.redirect('/admin/staff');
+});
+router.post('/admin/staff/:id/panel-reset', need('staff'), async (req, res) => {
+  if (crm.roleOf(req.user) !== 'owner') return res.status(403).render('portal/denied', { title: 'Not for your role', section: '' });
+  const u = await db('users').where({ id: Number(req.params.id) }).first();
+  if (!u) return back(req, res, '/admin/staff');
+  await db('users').where({ id: u.id }).update({ panel_username: null, panel_password_hash: null, panel_totp_secret: null, panel_totp_pending: null, panel_recovery: null, panel_setup_at: null, panel_failed: 0, panel_locked_until: null, panel_last_step: null });
+  await db('audit').insert({ event: 'panel_reset', user_id: req.user.id, detail: u.email });
+  flash(req, 'success', `${u.email} must set up their control panel login again next time they open it.`);
+  back(req, res, '/admin/staff');
 });
 router.post('/admin/staff/:id', need('staff'), async (req, res) => {
   const u = await db('users').where({ id: Number(req.params.id) }).first();

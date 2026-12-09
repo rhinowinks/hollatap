@@ -49,6 +49,7 @@
       <button class="theme-btn" type="button" id="theme-btn" aria-label="Switch light or dark">☀</button>
       <span>Signed in as <b><%= R === 'owner' ? 'Owner' : R === 'sales' ? 'Sales' : 'Support' %></b></span>
       <a href="/dashboard" class="small">My cards</a>
+      <form method="post" action="/admin/lock"><input type="hidden" name="_csrf" value="<%= csrf %>"><button type="submit">Lock</button></form>
       <form method="post" action="/logout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button type="submit">Sign out</button></form>
     </div>
   </nav>

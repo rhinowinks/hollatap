@@ -194,3 +194,17 @@ table.pt{width:100%;border-collapse:collapse;font-size:14px}
 .install-box b{color:#fff}
 .install-box button{background:#FF5A1F;color:#0F1B2D}
 @media (display-mode: standalone){.install-btn{display:none!important}}
+
+/* ---------- Control panel sign-in ---------- */
+.gate{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:40px 16px}
+.gate-box{width:100%;max-width:440px}
+.gate-box.wide{max-width:560px}
+.gate-box h1{font-size:26px;margin:0 0 8px}
+.gate-box h2{font-size:17px;margin:22px 0 6px}
+.gate-box .pform{display:grid;gap:14px;margin-top:14px}
+.gate-box .pf span{display:block;margin-top:4px}
+.gate-qr{background:#fff;border-radius:14px;padding:12px;width:200px;height:200px}
+.gate-qr svg{width:100%;height:100%;display:block}
+.gate-key{font-size:15px;letter-spacing:.06em;word-break:break-all}
+.gate-codes{list-style:none;padding:0;margin:18px 0 22px;display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.gate-codes code{display:block;text-align:center;font-size:17px;letter-spacing:.08em;padding:10px;border-radius:10px;background:rgba(255,255,255,.08)}

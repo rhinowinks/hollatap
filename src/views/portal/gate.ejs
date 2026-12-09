@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Control panel | HollaTap</title>
+<link rel="icon" href="/brand/favicon.ico">
+<meta name="theme-color" content="#0F1B2D">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/portal.css?v=<%= v %>">
+</head>
+<body>
+<main class="gate">
+  <img class="gate-logo" src="/brand/hollatap-logo-horizontal-reversed.svg" alt="HollaTap" width="170">
+  <% if (mode === 'login') { %>
+  <div class="panel gate-box">
+    <h1>Control panel</h1>
+    <p class="muted">Staff only. Sign in with your control panel username, password and the 6-digit code from your authenticator app.</p>
+    <% if (flash) { %><div class="flash <%= flash.type %>" role="status"><%= flash.text %></div><% } %>
+    <% if (error) { %><div class="flash error" role="alert"><%= error %></div><% } %>
+    <form method="post" action="/admin/login" class="pform" autocomplete="on">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="pf"><label for="gu">Username</label><input id="gu" name="username" required autocomplete="username" autocapitalize="none" spellcheck="false" value="<%= username %>"></div>
+      <div class="pf"><label for="gp">Password</label><input id="gp" name="password" type="password" required autocomplete="current-password"></div>
+      <div class="pf"><label for="gc">Authenticator code</label><input id="gc" name="code" required inputmode="numeric" autocomplete="one-time-code" maxlength="9" placeholder="123456"><span class="small muted">Lost your phone? Type one of your recovery codes instead.</span></div>
+      <button class="pbtn primary" type="submit">Sign in</button>
+    </form>
+    <p class="small muted" style="margin-top:18px">First time here? <a href="/admin/setup">Set up your control panel login</a> after signing in with your staff email.</p>
+  </div>
+  <% } else if (mode === 'setup') { %>
+  <div class="panel gate-box wide">
+    <h1>Set up your control panel login</h1>
+    <p class="muted">You're signed in as <b><%= email %></b>. The control panel needs its own login. You'll do this once.</p>
+    <% if (error) { %><div class="flash error" role="alert"><%= error %></div><% } %>
+    <form method="post" action="/admin/setup" class="pform">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <h2>1. Scan this with your authenticator app</h2>
+      <p class="small muted">Use Google Authenticator, Microsoft Authenticator or Authy. Tap "+" or "Add account", then scan.</p>
+      <div class="gate-qr"><%- qr %></div>
+      <p class="small muted">Can't scan? Choose "Enter a setup key" and type: <code class="gate-key"><%= secret %></code></p>
+      <h2>2. Choose a username and password</h2>
+      <div class="pf"><label for="su">Username</label><input id="su" name="username" required autocomplete="username" autocapitalize="none" spellcheck="false" value="<%= username %>"><span class="small muted">3 to 30 letters or numbers. Don't use your email.</span></div>
+      <div class="pf"><label for="sp">Password</label><input id="sp" name="password" type="password" required minlength="12" autocomplete="new-password"><span class="small muted">At least 12 characters, with a letter and a number. Use one you don't use anywhere else.</span></div>
+      <div class="pf"><label for="sc2">Type the password again</label><input id="sc2" name="confirm" type="password" required minlength="12" autocomplete="new-password"></div>
+      <h2>3. Type the 6-digit code from the app</h2>
+      <div class="pf"><label for="sc">Code</label><input id="sc" name="code" required inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"></div>
+      <button class="pbtn primary" type="submit">Turn on my control panel login</button>
+    </form>
+  </div>
+  <% } else { %>
+  <div class="panel gate-box wide">
+    <h1>Save your recovery codes</h1>
+    <p>Your control panel login is on. Your username is <b><%= username %></b>.</p>
+    <p class="muted">If you lose your phone, each code below lets you sign in once instead of the 6-digit code. Write them down or save them somewhere safe and offline. You won't see them again.</p>
+    <ul class="gate-codes"><% codes.forEach(c => { %><li><code><%= c %></code></li><% }) %></ul>
+    <a class="pbtn primary" href="/admin">I've saved them. Open the control panel</a>
+  </div>
+  <% } %>
+</main>
+</body>
+</html>
