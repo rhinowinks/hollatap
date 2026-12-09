@@ -19,6 +19,8 @@ const enquiryLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 10, standard
 
 // Mirrors the FAQ on the home page (kept here so search engines get the same answers).
 const HOME_FAQ = [
+  ['How much does an NFC business card cost in Nigeria with HollaTap?', `A HollaTap NFC tap card is ${naira(config.pricing.nfcCard)}, delivered in Lagos in 2 to 3 working days. A replacement for a lost card is ${naira(config.pricing.nfcReplacement)}. The digital card with a QR code is free.`],
+  ['Can companies order branded NFC cards for staff?', `Yes. HollaTap Teams is ${naira(config.pricing.teamSeat)} per staff a year (${naira(config.pricing.teamSeat50)} from 50 staff), with one dashboard, a locked company design and tap cards included from 20 staff. Cards are switched off when staff leave.`],
   ['Do the people I meet need an app?', "No. Your card opens in their phone's browser, from a QR scan or a tap. Saving you takes one tap on iPhone and Android."],
   ['Is it really free?', 'Yes. The free plan gives you 2 cards with QR, link, WhatsApp button and 5 links, for as long as you want. You only pay for more cards, no HollaTap line, statistics or a tap card.'],
   ['How does the tap card work?', 'It has a small NFC chip inside. When someone holds it near the back of their phone, the phone opens your HollaTap page. The QR code on the back works for every other phone.'],
@@ -48,21 +50,24 @@ router.get('/', async (req, res) => {
   const P = config.pricing;
   res.render('home', {
     title: 'HollaTap: your business card, one tap away',
-    seoTitle: 'Free Digital Business Card & NFC Card in Nigeria | HollaTap',
-    description: `Make a free digital business card with a QR code in 2 minutes. NFC tap business cards from ${naira(P.nfcCard)}, delivered in Lagos. Works on iPhone and Android, no app needed.`,
+    seoTitle: 'Free Digital Business Card & Custom NFC Tap Cards in Nigeria | HollaTap',
+    description: `Create a free digital business card in 2 minutes or order custom NFC tap cards in Lagos (${naira(P.nfcCard)}, delivered in 2 to 3 working days). One-tap contact save, WhatsApp links and team dashboards. Pay with Paystack.`,
     canonical: '/',
     founding, marketing: true, demoQr: await qrSvg(`${siteUrl(req)}/demo`),
     jsonld: {
       '@context': 'https://schema.org',
       '@graph': [
         { '@type': 'Organization', '@id': `${B}/#org`, name: 'HollaTap', url: `${B}/`, logo: `${B}/brand/app-icon-192.png`, email: config.supportEmail,
-          parentOrganization: { '@type': 'Organization', name: config.company }, areaServed: 'NG',
+          parentOrganization: { '@type': 'Organization', name: config.company, url: 'https://rhinowinks.xyz', address: { '@type': 'PostalAddress', addressLocality: 'Lagos', addressCountry: 'NG' } }, areaServed: 'NG', telephone: config.supportPhone,
           contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: config.supportEmail, areaServed: 'NG', availableLanguage: 'en' } },
         { '@type': 'WebSite', '@id': `${B}/#site`, url: `${B}/`, name: 'HollaTap', publisher: { '@id': `${B}/#org` }, inLanguage: 'en-NG' },
-        { '@type': 'SoftwareApplication', name: 'HollaTap digital business card', applicationCategory: 'BusinessApplication', operatingSystem: 'Web, iOS, Android',
+        { '@type': 'SoftwareApplication', name: 'HollaTap digital business card', url: `${B}/`, applicationCategory: 'BusinessApplication', operatingSystem: 'Web, iOS, Android',
+          description: 'Free digital business card and NFC tap card platform made in Lagos, Nigeria. Share your contact, WhatsApp, menu, booking link or Google review page in one tap, no app needed.',
+          areaServed: [{ '@type': 'Country', name: 'Nigeria' }],
           offers: [
             { '@type': 'Offer', name: 'Free', price: '0', priceCurrency: 'NGN' },
             { '@type': 'Offer', name: 'Pro (yearly)', price: String(founding.open ? P.proFounding : P.proAnnual), priceCurrency: 'NGN' },
+            { '@type': 'Offer', name: 'Teams (per staff, yearly)', price: String(P.teamSeat), priceCurrency: 'NGN' },
           ], publisher: { '@id': `${B}/#org` } },
         { '@type': 'Product', name: 'HollaTap NFC business card', description: 'A tap-to-share NFC business card with a QR code on the back. Opens your HollaTap digital business card on any phone, no app needed.',
           image: `${B}/brand/nfc-mockup.png`, brand: { '@type': 'Brand', name: 'HollaTap' },
@@ -134,13 +139,11 @@ router.get('/terms', (req, res) => res.render('terms', { title: 'Terms of servic
 router.get('/affiliates', (req, res) => res.render('affiliates', { title: 'Earn with HollaTap' }));
 
 router.get('/robots.txt', (req, res) => {
-  res.type('text/plain').send([
-    'User-agent: *',
-    'Allow: /$', 'Allow: /instant', 'Allow: /upgrade', 'Allow: /for-teams', 'Allow: /demo', 'Allow: /affiliates',
-    'Allow: /signup', 'Allow: /privacy', 'Allow: /terms', 'Allow: /brand/', 'Allow: /css/', 'Allow: /js/',
-    'Disallow: /',
-    `Sitemap: ${config.baseUrl}/sitemap.xml`,
-  ].join('\n') + '\n');
+  const rules = ['Allow: /$', 'Allow: /instant', 'Allow: /upgrade', 'Allow: /for-teams', 'Allow: /for/', 'Allow: /guides/', 'Allow: /demo', 'Allow: /affiliates',
+    'Allow: /signup', 'Allow: /privacy', 'Allow: /terms', 'Allow: /brand/', 'Allow: /css/', 'Allow: /js/', 'Disallow: /'];
+  // Search engines and AI search assistants may read the public pages; cards and accounts stay private.
+  const bots = ['Googlebot', 'Bingbot', 'GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'Google-Extended', 'PerplexityBot', 'ClaudeBot', 'Claude-SearchBot', 'Applebot', '*'];
+  res.type('text/plain').send(bots.map((b) => [`User-agent: ${b}`, ...rules].join('\n')).join('\n\n') + `\n\nSitemap: ${config.baseUrl}/sitemap.xml\n`);
 });
 
 router.get('/unsubscribe/:id/:token', async (req, res) => {
@@ -158,6 +161,7 @@ router.get('/unsubscribe/:id/:token', async (req, res) => {
 
 router.get('/sitemap.xml', (req, res) => {
   const pages = [['/', '1.0', 'weekly'], ['/for-teams', '0.9', 'weekly'], ['/upgrade', '0.8', 'weekly'], ['/instant', '0.8', 'monthly'],
+    ['/for/restaurants', '0.8', 'monthly'], ['/for/real-estate', '0.8', 'monthly'], ['/guides/nfc-business-card-price-nigeria', '0.8', 'monthly'],
     ['/demo', '0.6', 'monthly'], ['/signup', '0.6', 'monthly'], ['/affiliates', '0.4', 'monthly'], ['/privacy', '0.2', 'yearly'], ['/terms', '0.2', 'yearly']];
   const today = new Date().toISOString().slice(0, 10);
   res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages

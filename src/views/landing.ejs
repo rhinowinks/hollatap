@@ -1,0 +1,26 @@
+<%- include('partials/header') %>
+<section class="hero"><div class="narrow">
+  <p class="h-kicker"><%= page.kicker %></p>
+  <h1><%= page.h1 %></h1>
+  <p class="lead"><%= page.lead %></p>
+  <p style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn primary" href="/signup">Make my free card</a><a class="btn" href="/for-teams">For companies</a></p>
+</div></section>
+<% if (page.sections) { page.sections.forEach(s => { %>
+<section class="section"><div class="narrow">
+  <h2 style="font-size:24px"><%= s.h %></h2>
+  <ul style="list-style:none;padding:0;margin:0;display:grid;gap:16px">
+    <% s.items.forEach(([t, d]) => { %><li><b><%= t %></b><br><span class="muted"><%= d %></span></li><% }) %>
+  </ul>
+</div></section>
+<% }) } %>
+<% if (page.article) { %>
+<section class="section"><div class="narrow">
+  <% page.article.forEach(([h, t]) => { %><h2 style="font-size:22px;margin:28px 0 8px"><%= h %></h2><p><%= t %></p><% }) %>
+</div></section>
+<% } %>
+<section class="section"><div class="narrow">
+  <h2 style="font-size:24px">Questions</h2>
+  <% page.faq.forEach(([q, a]) => { %><details><summary><%= q %></summary><p><%= a %></p></details><% }) %>
+  <p style="margin-top:24px;display:flex;gap:12px;flex-wrap:wrap"><a class="btn primary" href="/signup">Start free</a><a class="btn" href="<%= config.demoBookingUrl %>" target="_blank" rel="noopener">Book a demo</a></p>
+</div></section>
+<%- include('partials/footer') %>
