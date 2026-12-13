@@ -23,7 +23,12 @@
     <div class="stat">Ready to pay<b><%= naira(totals.payable) %></b></div>
     <div class="stat">Paid<b><%= naira(totals.paid) %></b></div>
   </div>
-  <p class="small muted" style="margin-top:8px">Payouts go to: <%= user.affiliate_bank %>. Paid monthly once you reach ₦5,000.</p>
+  <p class="small muted" style="margin-top:8px"><% if (user.affiliate_bank) { %>Payouts go to: <%= user.affiliate_bank %>. <% } %>Paid monthly once you reach ₦5,000.</p>
+  <form class="card-box" method="post" action="/affiliate/join" style="margin-top:12px<%= user.affiliate_bank ? '' : ';border:2px solid #FF5A1F' %>">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="field"><label for="bk2"><%= user.affiliate_bank ? 'Change your bank details' : 'Add your bank details so we can pay you' %></label><input id="bk2" name="bank" type="text" maxlength="255" placeholder="Bank, account name, account number" value="<%= user.affiliate_bank || '' %>" required></div>
+    <button class="btn <%= user.affiliate_bank ? '' : 'primary' %>" type="submit">Save bank details</button>
+  </form>
   <% if (commissions.length) { %><div class="table-wrap" style="margin-top:16px"><table class="data"><thead><tr><th>Date</th><th>Rate</th><th>Amount</th><th>Status</th></tr></thead><tbody>
   <% commissions.forEach(c => { %><tr><td><%= new Date(c.created_at).toLocaleDateString('en-GB') %></td><td><%= c.rate_pct %>%</td><td><%= naira(c.amount_naira) %></td><td><%= c.status %></td></tr><% }) %>
   </tbody></table></div><% } %>

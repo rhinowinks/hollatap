@@ -701,6 +701,48 @@ router.get('/admin/metrics.csv', need('reports'), async (req, res) => {
 });
 
 // ---------- staff ----------
+// Make staff affiliates and email each their personal link (owners only; the owner chooses who).
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+function affiliateEmail(u) {
+  const P = config.pricing;
+  const link = `${config.baseUrl}/?ref=${u.ref_code}`;
+  const first = String(u.name || '').trim().split(/\s+/)[0] || 'there';
+  const naira = (n) => '₦' + Number(n).toLocaleString('en-NG');
+  return {
+    to: u.email,
+    subject: 'Your HollaTap affiliate link',
+    title: 'Your HollaTap affiliate link',
+    html: `<p>Hi ${esc(first)},</p>
+<p>You're now a HollaTap affiliate. Share your personal link and earn on every sale it brings in.</p>
+<p style="font-size:16px"><b>Your link:</b> <a href="${link}" style="color:#C2410C">${link}</a></p>
+<p><b>What you earn</b></p>
+<ul>
+<li>${P.affiliatePct}% of the first-year payment on Pro and Teams (${P.affiliateLaunchPct}% until 28 February 2027)</li>
+<li>${P.affiliateNfcPct}% on NFC cards</li>
+<li>${P.affiliateTopPct}% when you bring ${P.affiliateTopThreshold} or more paying customers in a quarter</li>
+<li>Paid monthly by bank transfer once you reach ${naira(5000)}, after the customer's ${P.refundWindowDays}-day refund window</li>
+</ul>
+<p>People who sign up through your link also get ${P.friendDiscountPct}% off their first payment.</p>
+<p><b>Next step:</b> add your bank details at <a href="${config.baseUrl}/affiliate" style="color:#C2410C">${config.baseUrl.replace(/^https?:\/\//, '')}/affiliate</a> so we can pay you. Sign in with this email address.</p>
+<p><b>Where to share it:</b> your WhatsApp status, your email signature, your social media bio, and every time you help someone sign up. Ask them to open your link before they sign up, so the sale is counted for you.</p>
+<p class="small">Your own purchases don't earn commission, and spam or misleading posts lose rewards.</p>`,
+  };
+}
+router.post('/admin/staff/affiliates', need('staff'), async (req, res) => {
+  if (crm.roleOf(req.user) !== 'owner') return res.status(403).render('portal/denied', { title: 'Not for your role', section: '' });
+  const ids = [].concat(req.body.ids || []).map(Number).filter(Boolean);
+  if (!ids.length) { flash(req, 'warn', 'Tick the staff you want to make affiliates.'); return res.redirect('/admin/staff#affiliates'); }
+  const staff = (await staffList()).filter((s) => ids.includes(s.id));
+  let sent = 0; const failed = [];
+  for (const u of staff) {
+    await db('users').where({ id: u.id }).update({ is_affiliate: true, updated_at: new Date() });
+    try { await mailer.send(affiliateEmail(u)); sent++; } catch (e) { failed.push(u.email); }
+    await db('audit').insert({ event: 'staff_affiliate', user_id: req.user.id, detail: u.email });
+  }
+  flash(req, failed.length ? 'warn' : 'success', `${staff.length} staff are now affiliates. Emailed ${sent} of them their link.${failed.length ? ' Could not email: ' + failed.join(', ') + '.' : ''}`);
+  res.redirect('/admin/staff#affiliates');
+});
+
 router.get('/admin/staff', need('staff'), async (req, res) => {
   page(res, 'staff', 'Staff & roles', { section: 'staff', intro: 'Who can use the Team Portal. Staff log in at hollatap.com/login with their email; they get a code by email each time.', staff: await staffList() });
 });

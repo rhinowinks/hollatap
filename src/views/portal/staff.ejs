@@ -1,5 +1,6 @@
 <%- include('_top') %><%- include('_head') %>
 <div class="side">
+  <div>
   <div class="panel"><h2>Team members</h2>
     <div class="tw"><table class="pt"><thead><tr><th>Person</th><th>Role</th><th></th></tr></thead><tbody>
     <% staff.forEach(s => { const main = s.is_admin || config.adminEmails.includes(s.email); %><tr><td><%= s.name || '' %><br><span class="small muted"><%= s.email %></span><br><span class="small <%= s.panel_setup_at ? '' : 'muted' %>"><%= s.panel_setup_at ? 'Control panel login: on (' + s.panel_username + ')' : 'Control panel login: not set up yet' %></span>
@@ -8,6 +9,24 @@
       <form method="post" action="/admin/staff/<%= s.id %>" style="display:flex;gap:6px"><input type="hidden" name="_csrf" value="<%= csrf %>"><select name="role" class="pinput" style="min-height:34px;width:auto" aria-label="Role for <%= s.email %>"><% ['owner','sales','support'].forEach(r => { %><option <%= s.staff_role === r ? 'selected' : '' %>><%= r %></option><% }) %></select><button class="pbtn sm" type="submit">Save</button></form><% } %></td>
     <td><% if (!main && s.id !== user.id) { %><form method="post" action="/admin/staff/<%= s.id %>" data-confirm="Remove <%= s.email %> from the Team Portal?"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="remove" value="1"><button class="pbtn sm ghost danger" type="submit">Remove</button></form><% } %></td></tr><% }) %>
     </tbody></table></div>
+  </div>
+  <% if (role === 'owner') { %>
+  <div class="panel" id="affiliates"><h2>Staff affiliate links</h2>
+    <p class="small muted">Make staff affiliates so they earn commission on the sales their link brings in, then email each person their own link and how to add bank details. Owners are left unticked.</p>
+    <form method="post" action="/admin/staff/affiliates" data-confirm="Make the ticked staff affiliates and email each of them their link now?">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="tw"><table class="pt"><thead><tr><th></th><th>Person</th><th>Affiliate</th><th>Their link</th></tr></thead><tbody>
+      <% staff.forEach(s => { const main = s.is_admin || config.adminEmails.includes(s.email); const link = config.baseUrl + '/?ref=' + s.ref_code; %>
+        <tr><td><input type="checkbox" name="ids" value="<%= s.id %>" aria-label="Select <%= s.email %>" <%= (!main && s.staff_role !== 'owner') ? 'checked' : '' %>></td>
+        <td><%= s.name || s.email %><br><span class="small muted"><%= s.staff_role || 'owner' %></span></td>
+        <td><%= s.is_affiliate ? (s.affiliate_bank ? 'Yes' : 'Yes, no bank details yet') : 'Not yet' %></td>
+        <td class="small"><input class="pinput" style="min-height:32px;font-size:13px" readonly value="<%= link %>" data-copy aria-label="Affiliate link for <%= s.email %>"></td></tr>
+      <% }) %>
+      </tbody></table></div>
+      <p style="margin-top:12px"><button class="pbtn primary" type="submit">Make ticked staff affiliates and email their links</button></p>
+    </form>
+  </div>
+  <% } %>
   </div>
   <div>
     <form method="post" action="/admin/staff" class="panel pform">

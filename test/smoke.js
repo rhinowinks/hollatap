@@ -559,6 +559,22 @@ async function pngLogo() {
       ok('growth metrics: views by source, bots ignored, taps, website traffic, panel page and CSV');
     }
 
+    {
+      // Staff affiliates: owner makes ticked staff affiliates and emails each their link
+      const db = require('../src/db').db;
+      const mailer = require('../src/lib/mailer');
+      const st = await admin.get('/admin/staff');
+      assert(/Staff affiliate links/.test(st.text), 'affiliate panel on staff page');
+      const s1 = await db('users').where({ email: 'sales1@hollatap.com' }).first();
+      const before = mailer.sentLog.length;
+      const r = await admin.post('/admin/staff/affiliates', { ids: String(s1.id) }, '/admin/staff');
+      assert.strictEqual(r.status, 302);
+      assert((await db('users').where({ id: s1.id }).first()).is_affiliate, 'staff made affiliate');
+      const mail = mailer.sentLog.slice(before).find((m) => m.to === 'sales1@hollatap.com');
+      assert(mail && mail.html.includes(`?ref=${s1.ref_code}`), 'staff emailed their own link');
+      ok('staff affiliates: made affiliate and emailed their link');
+    }
+
     console.log('\nAll smoke tests passed.');
   } catch (e) {
     console.error('\nFAILED:', e);

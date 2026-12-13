@@ -352,8 +352,9 @@ router.post('/affiliate/join', requireUser, async (req, res) => {
     req.session.flash = { type: 'warn', text: 'Add your bank name, account name and account number so we can pay you.' };
     return res.redirect('/affiliate');
   }
+  const was = req.user.is_affiliate;
   await db('users').where({ id: req.user.id }).update({ is_affiliate: true, affiliate_bank: bank, updated_at: new Date() });
-  req.session.flash = { type: 'success', text: "You're now a HollaTap affiliate. Share your link to start earning." };
+  req.session.flash = { type: 'success', text: was ? 'Bank details saved.' : "You're now a HollaTap affiliate. Share your link to start earning." };
   res.redirect('/affiliate');
 });
 

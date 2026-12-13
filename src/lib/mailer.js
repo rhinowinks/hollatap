@@ -28,7 +28,7 @@ function wrap(title, bodyHtml) {
 async function send({ to, subject, title, html, text, attachments }) {
   const msg = { from: config.smtp.from, to, subject, html: wrap(title || subject, html), text };
   if (attachments) msg.attachments = attachments;
-  sentLog.push({ to, subject, text, attachments: (attachments || []).map((a) => a.filename), at: new Date() });
+  sentLog.push({ to, subject, text, html, attachments: (attachments || []).map((a) => a.filename), at: new Date() });
   if (sentLog.length > 200) sentLog.shift();
   if (!transport) {
     console.log(`[mail:dev] to=${to} subject="${subject}"\n${text || ''}`);
