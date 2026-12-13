@@ -681,6 +681,31 @@ async function pngLogo() {
       rr = await admin.post(`/admin/contacts/${ec.id}/message`, { channel: 'sms', body: 'Hi {first_name}, calling you now', back: 'enquiries' }, '/admin/enquiries');
       assert.strictEqual(rr.location, '/admin/enquiries');
       assert(await db('crm_messages').where({ contact_id: ec.id, channel: 'sms' }).first(), 'enquiry answered by SMS');
+      // card to sign-up: the button on a free card is tagged, and the new user is credited to the card's owner
+      const pub = await new Client().get(`/${fcard.slug}`);
+      assert(pub.text.includes(`/signup?src=card&amp;c=${fcard.id}`) || pub.text.includes(`/signup?src=card&c=${fcard.id}`), 'free card carries the tagged button');
+      assert(/Get your own free card/.test(pub.text));
+      const newbie = new Client();
+      await newbie.get(`/signup?src=card&c=${fcard.id}`);
+      await newbie.login('newbie@test.ng');
+      const nb = await db('users').where({ email: 'newbie@test.ng' }).first();
+      assert.strictEqual(nb.via_card_id, fcard.id, 'sign-up credited to the card');
+      assert.strictEqual(nb.via_user_id, fu.id, 'and to its owner');
+      assert(await db('card_events').where({ kind: 'cta', card_id: fcard.id }).first(), 'tap on the button counted');
+      // investor dashboard: roll-up, page, promotion note, cost, CSV
+      const inv = require('../src/lib/investor');
+      await inv.rollup(new Date(Date.now() + 2 * 864e5), 5);
+      assert(await db('metrics_daily').first(), 'nightly roll-up stored');
+      const loop = await inv.viralLoop(30);
+      assert(loop.viaCard >= 1 && loop.clicks >= 1, 'viral loop counts card sign-ups');
+      rr = await admin.post('/admin/investors/note', { day: inv.lagosDay(), note: 'Flyers at Lekki market' }, '/admin/investors');
+      rr = await admin.post('/admin/investors/cost', { month: inv.lagosDay().slice(0, 7), category: 'flyers', amount: '50,000', note: '5,000 flyers' }, '/admin/investors');
+      const ip = await admin.get('/admin/investors?days=30');
+      assert.strictEqual(ip.status, 200, ip.text.slice(0, 400));
+      assert(/K-factor/.test(ip.text) && /Flyers at Lekki market/.test(ip.text) && /₦50,000/.test(ip.text) && /Retention by sign-up month/.test(ip.text), 'investor page shows the numbers');
+      assert(!/a day to hit|per day needed/i.test(ip.text), 'no daily quota');
+      const csv = await admin.get('/admin/investors.csv');
+      assert(/^day,signups,viral/.test(csv.text), 'daily CSV');
       config.crmFull = true;
       ok('sign-ups only: reminders, birthdays with gifts, personal discounts, pipeline, enquiry alerts and replies, free-plan limits, NFC checkout');
     }

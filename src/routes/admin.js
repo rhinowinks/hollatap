@@ -702,6 +702,53 @@ router.get('/admin/metrics', need('reports'), async (req, res) => {
   });
 });
 
+// ---------- investor dashboard ----------
+const inv = require('../lib/investor');
+router.get('/admin/investors', need('reports'), async (req, res) => {
+  const range = [30, 60, 90].includes(Number(req.query.days)) ? Number(req.query.days) : 60;
+  const [progress, ser, loop, fun, coh, rev, econ, rel] = await Promise.all([
+    inv.progress(), inv.series(range), inv.viralLoop(30), inv.funnel(30), inv.cohorts(6), inv.revenue(), inv.unitEconomics(6), inv.reliability(30),
+  ]);
+  page(res, 'investors', 'Investor dashboard', {
+    section: 'biz', intro: 'The numbers that show HollaTap is growing on its own: users against target, the viral loop, activation, retention, revenue and costs. Saved every night; today is live.',
+    progress, ser, range, loop, fun, coh, rev, econ, rel, COST_CATEGORIES: inv.COST_CATEGORIES, MARKETING: inv.MARKETING, smsUnitCost: config.smsUnitCost,
+    actions: [{ href: '/admin/investors.csv', label: 'Download daily CSV' }],
+  });
+});
+router.get('/admin/investors.csv', need('reports'), async (req, res) => {
+  await inv.rollup();
+  const rows = (await db('metrics_daily').orderBy('day')).map((r) => ({ day: r.day, ...JSON.parse(r.data) }));
+  const cols = ['signups', 'viral', 'viaCard', 'users', 'cardsCreated', 'cardViews', 'activeCards', 'ctaClicks', 'shares', 'saves', 'leads', 'newPaid', 'revenue', 'mrr', 'paying', 'churned', 'nfcOrders', 'visitors'];
+  const notes = await db('metric_notes').orderBy('day');
+  const lines = [['day', ...cols, 'notes'], ...rows.map((r) => [r.day, ...cols.map((c) => r[c] ?? ''), notes.filter((x) => x.day === r.day).map((x) => x.note).join('; ')])].map((l) => l.map(csvCell).join(','));
+  await db('audit').insert({ event: 'investor_export', user_id: req.user.id, detail: '' });
+  res.setHeader('Content-Disposition', `attachment; filename="hollatap-daily-${inv.lagosDay()}.csv"`);
+  res.type('text/csv').send(lines.join('\n'));
+});
+router.post('/admin/investors/note', need('reports'), async (req, res) => {
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(req.body.day || '') ? req.body.day : inv.lagosDay();
+  const note = clean(req.body.note, 200);
+  if (note) await db('metric_notes').insert({ day, note, created_by: req.user.id });
+  flash(req, 'success', note ? 'Promotion noted on the chart.' : 'Write what happened first.');
+  res.redirect('/admin/investors#daily');
+});
+router.post('/admin/investors/note/:id/delete', need('reports'), async (req, res) => {
+  await db('metric_notes').where({ id: Number(req.params.id) }).del();
+  res.redirect('/admin/investors#daily');
+});
+router.post('/admin/investors/cost', need('money'), async (req, res) => {
+  const month = /^\d{4}-\d{2}$/.test(req.body.month || '') ? req.body.month : inv.lagosDay().slice(0, 7);
+  const category = inv.COST_CATEGORIES.some((c) => c[0] === req.body.category) ? req.body.category : 'other';
+  const amount = toInt(req.body.amount);
+  if (amount > 0) await db('costs').insert({ month, category, amount_naira: amount, note: clean(req.body.note, 200), created_by: req.user.id });
+  flash(req, amount > 0 ? 'success' : 'warn', amount > 0 ? 'Cost added.' : 'Enter an amount.');
+  res.redirect('/admin/investors#costs');
+});
+router.post('/admin/investors/cost/:id/delete', need('money'), async (req, res) => {
+  await db('costs').where({ id: Number(req.params.id) }).del();
+  res.redirect('/admin/investors#costs');
+});
+
 router.get('/admin/metrics.csv', need('reports'), async (req, res) => {
   const rows = [];
   for (const m of monthsBack(12)) rows.push(await monthRow(m));

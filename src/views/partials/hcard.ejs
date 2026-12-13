@@ -28,5 +28,5 @@
       <% if (leadsOpen) { %><a data-t="open_share_back" href="#share-back">Share my details</a><% } %>
     </div>
   </div>
-  <% if (footer) { %><div class="hc-foot"><img src="/brand/hollatap-mark-colour.svg" alt="">Made free with <a href="<%= config.baseUrl %>/?utm_source=card">HollaTap</a> · <a href="<%= config.baseUrl %>/login">Get yours</a></div><% } %>
+  <% if (footer) { %><div class="hc-foot"><span class="hc-made"><img src="/brand/hollatap-mark-colour.svg" alt="">Made free with HollaTap</span><a class="hc-cta" href="<%= config.baseUrl %>/signup?src=card<%= card.id ? '&c=' + card.id : '' %>">Get your own free card</a></div><% } %>
 </article>

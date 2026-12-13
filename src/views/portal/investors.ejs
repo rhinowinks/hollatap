@@ -1,0 +1,140 @@
+<%- include('_top') %><%- include('_head') %>
+<%
+  const fmt = (v) => Number(v || 0).toLocaleString('en-NG');
+  const pc = (v, dp = 0) => v === null || v === undefined ? '-' : (100 * v).toFixed(dp) + '%';
+  const nai = (v) => v === null || v === undefined ? '-' : naira(v);
+  const d = (day) => new Date(day + 'T12:00:00+01:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  const rows = ser.rows; const notes = ser.notes;
+  const maxS = Math.max(1, ...rows.map(r => r.signups));
+  const W = 900, H = 200, bw = W / rows.length;
+%>
+<div class="inv-range"><span class="small muted">Charts show the last</span>
+  <% [30, 60, 90].forEach(x => { %><a class="pbtn sm <%= range === x ? 'primary' : '' %>" href="/admin/investors?days=<%= x %>"><%= x %> days</a><% }) %></div>
+
+<h2 class="inv-h">1. Users against target</h2>
+<div class="tiles">
+  <% progress.goals.forEach(g => { %>
+  <div class="tile" style="--c:var(--accent)"><div class="k"><%= g.label %></div><div class="v"><%= pc(g.pct, g.pct < 0.1 ? 1 : 0) %></div>
+    <div class="track inv-track" role="img" aria-label="<%= pc(g.pct, 1) %> of the target"><span class="fill" style="width:<%= Math.max(0.5, 100 * g.pct).toFixed(2) %>%"></span></div>
+    <div class="d"><%= fmt(g.users) %> of <%= fmt(g.goal) %> · <%= g.done ? 'reached' : fmt(g.toGo) + ' to go, ' + g.daysLeft + ' days left' %></div></div>
+  <% }) %>
+  <div class="tile" style="--c:var(--good)"><div class="k">Sign-ups this week</div><div class="v"><%= fmt(progress.week) %></div>
+    <div class="d">Last week <%= fmt(progress.lastWeek) %><%= progress.lastWeek ? ' (' + (progress.week >= progress.lastWeek ? '+' : '') + Math.round(100 * (progress.week - progress.lastWeek) / progress.lastWeek) + '%)' : '' %></div></div>
+</div>
+<p class="small muted">Growth comes in waves from promotions, flyers and shares, so this page shows totals and weekly pace rather than a fixed number per day. Mark promotions below to see which ones moved the numbers.</p>
+
+<div class="panel" id="daily">
+  <div class="panel-head"><h2>Sign-ups each day</h2><span class="small muted">Orange marks are promotions you noted. Today is live.</span></div>
+  <svg viewBox="0 0 <%= W %> <%= H + 40 %>" class="inv-chart" role="img" aria-label="Daily sign-ups for the last <%= rows.length %> days">
+    <% rows.forEach((r, i) => { const h = Math.round((r.signups / maxS) * H); const hasNote = notes.some(x => x.day === r.day); %>
+      <rect x="<%= (i * bw + 1).toFixed(1) %>" y="<%= H - h %>" width="<%= Math.max(1, bw - 2).toFixed(1) %>" height="<%= Math.max(h, r.signups ? 1 : 0) %>" rx="2" fill="<%= r.live ? 'var(--violet)' : 'var(--good)' %>"><title><%= d(r.day) %>: <%= fmt(r.signups) %> sign-ups (<%= fmt(r.viral) %> from cards and invites)<%= hasNote ? ' · ' + notes.filter(x => x.day === r.day).map(x => x.note).join('; ') : '' %></title></rect>
+      <% if (hasNote) { %><circle cx="<%= (i * bw + bw / 2).toFixed(1) %>" cy="<%= H + 10 %>" r="5" fill="var(--accent)"><title><%= notes.filter(x => x.day === r.day).map(x => x.note).join('; ') %></title></circle><% } %>
+      <% if (i === 0 || i === rows.length - 1 || i % Math.ceil(rows.length / 6) === 0) { %><text x="<%= (i * bw + bw / 2).toFixed(1) %>" y="<%= H + 34 %>" text-anchor="middle" class="inv-ax"><%= d(r.day) %></text><% } %>
+    <% }) %>
+    <text x="0" y="12" class="inv-ax">max <%= fmt(maxS) %></text>
+  </svg>
+  <div class="grid2" style="margin-top:14px">
+    <form method="post" action="/admin/investors/note" class="pform row">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="pf"><label for="nd">Day</label><input id="nd" name="day" type="date" value="<%= rows[rows.length - 1].day %>"></div>
+      <div class="pf" style="flex:2"><label for="nn">Promotion or event</label><input id="nn" name="note" maxlength="200" placeholder="Flyers at Lekki market, Instagram promo…"></div>
+      <div><button class="pbtn sm" type="submit">Mark it</button></div>
+    </form>
+    <div class="small">
+      <% if (!notes.length) { %><p class="muted">No promotions marked in this period.</p><% } %>
+      <% notes.slice().reverse().forEach(x => { const r = rows.find(y => y.day === x.day); %><form method="post" action="/admin/investors/note/<%= x.id %>/delete" style="display:flex;justify-content:space-between;gap:8px;margin:0 0 6px"><input type="hidden" name="_csrf" value="<%= csrf %>"><span><b><%= d(x.day) %></b> · <%= x.note %> · <%= r ? fmt(r.signups) + ' sign-ups that day' : '' %></span><button class="linkbtn small" type="submit" aria-label="Remove note">Remove</button></form><% }) %>
+    </div>
+  </div>
+</div>
+
+<h2 class="inv-h">2. The viral loop <span class="small muted">last 30 days</span></h2>
+<div class="tiles">
+  <div class="tile" style="--c:var(--accent)"><div class="k">K-factor</div><div class="v"><%= loop.k === null ? '-' : loop.k.toFixed(2) %></div><div class="d">New users each existing user brings in. Above 1 means HollaTap grows by itself.</div></div>
+  <div class="tile" style="--c:var(--good)"><div class="k">Sign-ups from cards and invites</div><div class="v"><%= pc(loop.viralShare) %></div><div class="d"><%= fmt(loop.viralSignups) %> of <%= fmt(loop.signups) %> (<%= fmt(loop.viaCard) %> from a card, <%= fmt(loop.viaInvite) %> from an invite link)</div></div>
+  <div class="tile" style="--c:var(--blue)"><div class="k">Card to sign-up</div><div class="v"><%= loop.viewToSignup === null ? '-' : (1000 * loop.viewToSignup).toFixed(1) %></div><div class="d">Sign-ups per 1,000 card views</div></div>
+  <div class="tile" style="--c:var(--violet)"><div class="k">Tapped "Get your own free card"</div><div class="v"><%= pc(loop.clickRate, 1) %></div><div class="d"><%= fmt(loop.clicks) %> taps from <%= fmt(loop.views) %> views · <%= pc(loop.clickToSignup) %> of taps signed up</div></div>
+</div>
+<div class="grid2">
+  <div class="panel"><h2>How the loop works</h2>
+    <div class="bars">
+      <% const lv = [['Cards shared by owners', loop.shares], ['Card views', loop.views], ['Taps on "Get your own free card"', loop.clicks], ['Sign-ups from a card', loop.viaCard]]; const lm = Math.max(1, ...lv.map(x => x[1])); lv.forEach(([l, v]) => { %>
+      <div class="bar" style="grid-template-columns:210px 1fr 60px"><span><%= l %></span><span class="track"><span class="fill" style="width:<%= Math.max(0.5, 100 * v / lm) %>%"></span></span><b style="text-align:right"><%= fmt(v) %></b></div><% }) %>
+    </div>
+    <p class="small muted"><%= fmt(loop.sharers) %> people shared their card in the last 30 days. Free cards carry the "Get your own free card" button; Pro and Teams cards don't.</p>
+  </div>
+  <div class="panel"><h2>Who brings the most people</h2>
+    <% if (!loop.topInviters.length) { %><p class="empty">No sign-ups from cards yet.</p><% } %>
+    <% loop.topInviters.forEach(u => { %><p class="small" style="margin:0 0 8px;display:flex;justify-content:space-between"><span><%= u.name || u.email.split('@')[0] %></span><b><%= fmt(u.n) %></b></p><% }) %>
+  </div>
+</div>
+
+<h2 class="inv-h">3. Activation <span class="small muted">people who signed up in the last 30 days</span></h2>
+<div class="panel">
+  <div class="bars">
+    <% fun.steps.forEach((s, i) => { %>
+    <div class="bar" style="grid-template-columns:260px 1fr 130px"><span><%= s.label %></span><span class="track"><span class="fill" style="width:<%= Math.max(0.5, 100 * s.pct) %>%"></span></span><b style="text-align:right"><%= fmt(s.v) %> <span class="small muted" style="font-weight:400">(<%= pc(s.pct) %>)</span></b></div>
+    <% if (i) { %><p class="small muted" style="margin:-4px 0 8px 0"><%= pc(s.step) %> of the step before</p><% } %>
+    <% }) %>
+  </div>
+  <p class="small muted">The biggest drop shows where to put effort first. A person counts as activated once someone else has viewed their card.</p>
+</div>
+
+<h2 class="inv-h">4. Retention by sign-up month</h2>
+<div class="panel">
+  <div class="tw"><table class="pt inv-cohort"><thead><tr><th>Signed up in</th><th style="text-align:right">People</th><% for (let k = 0; k < coh.length; k++) { %><th style="text-align:right"><%= k === 0 ? 'Same month' : 'Month ' + k %></th><% } %><th style="text-align:right">Paid</th></tr></thead><tbody>
+  <% coh.slice().reverse().forEach(c => { %><tr><td><%= c.label %></td><td style="text-align:right"><%= fmt(c.size) %></td>
+    <% for (let k = 0; k < coh.length; k++) { const v = c.cells[k]; %><td style="text-align:right;<%= v !== undefined && v !== null ? 'background:color-mix(in srgb, var(--good) ' + Math.round(10 + 70 * v) + '%, transparent)' : '' %>"><%= v === undefined ? '' : pc(v) %></td><% } %>
+    <td style="text-align:right"><%= pc(c.paid, 1) %></td></tr><% }) %>
+  </tbody></table></div>
+  <p class="small muted">The share of each month's sign-ups whose card was opened by someone in that month. A card that keeps being opened is a card still in use.</p>
+</div>
+
+<h2 class="inv-h">5. Revenue</h2>
+<div class="tiles">
+  <div class="tile" style="--c:var(--good)"><div class="k">Monthly recurring revenue</div><div class="v"><%= nairaShort(rev.mrr) %></div><div class="d">ARR <%= naira(rev.arr) %> (yearly plans paid in the last 12 months)</div></div>
+  <div class="tile" style="--c:var(--accent)"><div class="k">Paying accounts</div><div class="v"><%= fmt(rev.paying) %></div><div class="d"><%= pc(rev.conversion, 2) %> of <%= fmt(rev.users) %> users pay</div></div>
+  <div class="tile" style="--c:var(--blue)"><div class="k">Money in, last 30 days</div><div class="v"><%= nairaShort(rev.last30) %></div><div class="d">NFC cards <%= naira(rev.nfc30) %> · average plan <%= nai(rev.arpa) %>/year</div></div>
+  <div class="tile" style="--c:var(--bad)"><div class="k">Churn, last 30 days</div><div class="v"><%= pc(rev.churnRate) %></div><div class="d"><%= fmt(rev.churned30) %> plans ended, <%= fmt(rev.renewed30) %> renewed</div></div>
+</div>
+<div class="panel"><h2>Paying accounts and MRR each day</h2>
+  <% const maxM = Math.max(1, ...rows.map(r => r.mrr || 0)); %>
+  <svg viewBox="0 0 <%= W %> 140" class="inv-chart" role="img" aria-label="Monthly recurring revenue over time">
+    <polyline fill="none" stroke="var(--good)" stroke-width="3" points="<%= rows.map((r, i) => (i * bw + bw / 2).toFixed(1) + ',' + (120 - Math.round(110 * (r.mrr || 0) / maxM))).join(' ') %>"/>
+    <text x="0" y="12" class="inv-ax">MRR max <%= naira(maxM) %></text>
+    <text x="<%= W %>" y="136" text-anchor="end" class="inv-ax">today: <%= naira(rows[rows.length - 1].mrr || 0) %>, <%= fmt(rows[rows.length - 1].paying) %> paying</text>
+  </svg>
+</div>
+
+<h2 class="inv-h" id="costs">6. Costs and cost per customer</h2>
+<div class="panel">
+  <div class="tw"><table class="pt"><thead><tr><th>Month</th><th style="text-align:right">Marketing</th><th style="text-align:right">SMS (<%= naira(smsUnitCost) %> each)</th><th style="text-align:right">All costs</th><th style="text-align:right">Money in</th><th style="text-align:right">Sign-ups</th><th style="text-align:right">Cost per sign-up</th><th style="text-align:right">New paying</th><th style="text-align:right">Cost per paying customer</th></tr></thead><tbody>
+  <% econ.slice().reverse().forEach(m => { %><tr><td><%= m.label %></td><td style="text-align:right"><%= naira(m.marketing) %></td><td style="text-align:right"><%= naira(m.sms) %> <span class="small muted">(<%= fmt(m.smsSent) %>)</span></td><td style="text-align:right"><%= naira(m.all) %></td><td style="text-align:right"><%= naira(m.income) %></td><td style="text-align:right"><%= fmt(m.signups) %></td><td style="text-align:right"><%= nai(m.perSignup) %></td><td style="text-align:right"><%= fmt(m.newPaying) %></td><td style="text-align:right"><%= nai(m.cac) %></td></tr><% }) %>
+  </tbody></table></div>
+  <p class="small muted">Marketing = ads, flyers, promotions, influencers, events and printing. SMS is counted automatically. Add other costs each month so cost per customer stays true.</p>
+  <div class="grid2">
+    <% if (perms.includes('money')) { %>
+    <form method="post" action="/admin/investors/cost" class="pform">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="pform row">
+        <div class="pf"><label for="cm">Month</label><input id="cm" name="month" type="month" value="<%= econ[econ.length - 1].key %>"></div>
+        <div class="pf"><label for="cc">What for</label><select id="cc" name="category"><% COST_CATEGORIES.forEach(([k, l]) => { %><option value="<%= k %>"><%= l %></option><% }) %></select></div>
+        <div class="pf"><label for="ca">Amount (₦)</label><input id="ca" name="amount" inputmode="numeric" required></div>
+      </div>
+      <div class="pf"><label for="cn">Note</label><input id="cn" name="note" maxlength="200" placeholder="5,000 flyers, Lekki and VI"></div>
+      <div><button class="pbtn sm primary" type="submit">Add cost</button></div>
+    </form>
+    <% } %>
+    <div class="small"><% const recent = econ.slice(-2).flatMap(m => m.rows); if (!recent.length) { %><p class="muted">No costs entered for the last two months.</p><% } %>
+      <% recent.forEach(c => { %><form method="post" action="/admin/investors/cost/<%= c.id %>/delete" style="display:flex;justify-content:space-between;gap:8px;margin:0 0 6px"><input type="hidden" name="_csrf" value="<%= csrf %>"><span><b><%= c.month %></b> · <%= (COST_CATEGORIES.find(x => x[0] === c.category) || [, c.category])[1] %> · <%= naira(c.amount_naira) %><%= c.note ? ' · ' + c.note : '' %></span><% if (perms.includes('money')) { %><button class="linkbtn small" type="submit">Remove</button><% } %></form><% }) %></div>
+  </div>
+</div>
+
+<h2 class="inv-h">7. Reliability <span class="small muted">last 30 days</span></h2>
+<div class="tiles">
+  <div class="tile" style="--c:var(--good)"><div class="k">Requests served</div><div class="v"><%= fmt(rel.requests) %></div><div class="d">Pages and actions, not counting images and files</div></div>
+  <div class="tile" style="--c:var(--bad)"><div class="k">Server errors</div><div class="v"><%= pc(rel.errorRate, 2) %></div><div class="d"><%= fmt(rel.errors) %> requests failed</div></div>
+  <div class="tile" style="--c:var(--blue)"><div class="k">Average response</div><div class="v"><%= rel.avgMs === null ? '-' : fmt(rel.avgMs) + ' ms' %></div><div class="d"><%= pc(rel.slowRate, 2) %> took over 2 seconds</div></div>
+  <div class="tile" style="--c:var(--violet)"><div class="k">Restarts and deploys</div><div class="v"><%= fmt(rel.restarts) %></div><div class="d">Each new version or restart</div></div>
+</div>
+<p class="small muted">For an outside uptime figure (the % of time the site was up), add hollatap.com/health to a free monitor such as UptimeRobot.</p>
+<%- include('_bottom') %>

@@ -100,6 +100,7 @@ function start() {
     await crm.syncAll().catch((e) => console.error('[crm sync]', e.message));
     await crm.runOccasions().catch((e) => console.error('[occasions]', e.message));
     await crm.runReminders().catch((e) => console.error('[reminders]', e.message));
+    await require('./lib/investor').rollup().catch((e) => console.error('[rollup]', e.message));
     await weeklySummary().catch((e) => console.error('[weekly]', e.message));
   };
   setTimeout(tick, 10 * 1000).unref();

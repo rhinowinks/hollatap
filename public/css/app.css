@@ -119,9 +119,10 @@ hr{border:none;border-top:1px solid var(--border);margin:28px 0}
 .hc-bio{padding:0 24px 10px;color:var(--slate);font-size:15px}
 .hc-badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .hc-badges span{font-size:12px;font-weight:700;padding:3px 8px;border-radius:6px;background:rgba(255,255,255,.92);color:var(--navy)}
-.hc-foot{padding:12px;text-align:center;font-size:12px;color:var(--slate);border-top:1px solid #F0EBE3;background:var(--sand)}
-.hc-foot a{color:var(--navy);font-weight:700}
-.hc-foot img{height:14px;vertical-align:-2px;margin-right:4px}
+.hc-foot{padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--slate);border-top:1px solid #F0EBE3;background:var(--sand)}
+.hc-foot img{height:14px;vertical-align:-2px;margin-right:5px}
+.hc-foot .hc-cta{display:inline-block;padding:7px 12px;border-radius:999px;background:var(--navy);color:#fff;font-weight:700;font-size:12.5px;text-decoration:none;white-space:nowrap}
+.hc-foot .hc-cta:hover,.hc-foot .hc-cta:focus-visible{background:#C2410C;color:#fff}
 /* template variations */
 .hc.tpl-bold{background:var(--accent)}
 .hc.tpl-bold .hc-body,.hc.tpl-bold .hc-actions,.hc.tpl-bold .hc-links,.hc.tpl-bold .hc-bio{background:var(--accent)}

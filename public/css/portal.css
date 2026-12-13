@@ -218,3 +218,12 @@ table.pt{width:100%;border-collapse:collapse;font-size:14px}
 .pfoot-who a,.pfoot .linkbtn{color:var(--accent);font-weight:700;text-decoration:none;background:none;border:0;font:inherit;font-weight:700;cursor:pointer;padding:4px 0}
 .pfoot-who a:hover,.pfoot .linkbtn:hover{text-decoration:underline}
 .pfoot-meta{font-size:13px}
+/* investor dashboard */
+.inv-range{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:-4px 0 14px}
+.inv-h{font-size:20px;margin:28px 0 12px}
+.inv-chart{width:100%;height:auto;display:block}
+.inv-ax{fill:var(--muted);font-size:12px;font-family:inherit}
+.inv-track{display:block;height:8px;border-radius:99px;background:var(--soft);margin:10px 0 8px;overflow:hidden}
+.inv-track .fill{display:block;height:100%;background:var(--c,var(--accent));border-radius:99px}
+.inv-cohort td{font-variant-numeric:tabular-nums}
+.panel .linkbtn{background:none;border:0;color:var(--link);font:inherit;font-weight:700;cursor:pointer;padding:0}

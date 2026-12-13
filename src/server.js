@@ -89,6 +89,16 @@ app.use((req, res, next) => {
   next();
 });
 app.use(require('./lib/metrics').middleware);
+app.use(require('./lib/investor').healthMiddleware);
+// "Get your own free card" on someone's card: remember which card brought this visitor, and count the tap.
+app.use((req, res, next) => {
+  const c = Number(req.query.c);
+  if (req.method === 'GET' && req.query.src === 'card' && Number.isInteger(c) && c > 0 && !req.user && req.session && req.session.viaCard !== c) {
+    req.session.viaCard = c;
+    db('cards').where({ id: c }).first().then((card) => card && require('./lib/metrics').track('cta', card, 'card')).catch(() => {});
+  }
+  next();
+});
 app.use(csrf);
 app.use(require('./lib/antibot').locals);
 
@@ -122,6 +132,7 @@ async function start() {
   // Ensure admin emails are flagged as admin
   if (config.adminEmails.length) await db('users').whereIn('email', config.adminEmails).update({ is_admin: true });
   jobs.start();
+  if (config.env !== 'test') db('audit').insert({ event: 'app_start', detail: process.env.RENDER_GIT_COMMIT ? String(process.env.RENDER_GIT_COMMIT).slice(0, 12) : '' }).catch(() => {});
   return app.listen(config.port, () => console.log(`HollaTap running on ${config.baseUrl} (port ${config.port})`));
 }
 

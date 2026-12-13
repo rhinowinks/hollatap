@@ -76,5 +76,13 @@ config.limits = {
 };
 
 config.smsEnabled = !!config.termii.apiKey;
+// Growth targets shown on the investor page. Progress is shown as totals and weekly pace, never a daily quota.
+config.targets = {
+  start: process.env.TARGET_START || '2026-12-13',
+  goal1: parseInt(process.env.TARGET_GOAL1 || '200000', 10), goal1Days: parseInt(process.env.TARGET_GOAL1_DAYS || '45', 10),
+  goal2: parseInt(process.env.TARGET_GOAL2 || '2000000', 10), goal2By: process.env.TARGET_GOAL2_BY || '2027-12-31',
+};
+// What one SMS costs on Termii, for the costs page (naira).
+config.smsUnitCost = parseFloat(process.env.SMS_UNIT_COST_NAIRA || '5');
 config.googleEnabled = !!(config.google.clientId && config.google.clientSecret);
 module.exports = config;
