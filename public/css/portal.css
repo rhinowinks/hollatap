@@ -209,3 +209,12 @@ table.pt{width:100%;border-collapse:collapse;font-size:14px}
 .gate-codes{list-style:none;padding:0;margin:18px 0 22px;display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .gate-codes code{display:block;text-align:center;font-size:17px;letter-spacing:.08em;padding:10px;border-radius:10px;background:rgba(255,255,255,.08)}
 .ad-lines{margin:8px 0 12px;padding-left:20px;display:grid;gap:6px;font-size:15px}
+/* Footer: account and app controls (moved out of the top bar) */
+.pfoot{border-top:1px solid var(--line, rgba(255,255,255,.08));margin-top:40px;padding:22px 0 36px;color:var(--muted);font-size:14px}
+.pfoot .pw{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px}
+.pfoot-who{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.pfoot-who b{color:var(--accent)}
+.pfoot-who form{margin:0}
+.pfoot-who a,.pfoot .linkbtn{color:var(--accent);font-weight:700;text-decoration:none;background:none;border:0;font:inherit;font-weight:700;cursor:pointer;padding:4px 0}
+.pfoot-who a:hover,.pfoot .linkbtn:hover{text-decoration:underline}
+.pfoot-meta{font-size:13px}
