@@ -61,14 +61,20 @@ async function quote(user, kind, { quantity = 1, cardId, teamId } = {}) {
 
   // Friend discount: first paid purchase by a referred user
   let discount = 0;
+  let discountLabel = null;
   if (user.referred_by) {
     const prior = await db('payments').where({ user_id: user.id, status: 'success' }).first();
-    if (!prior) discount = Math.round((base * P.friendDiscountPct) / 100);
+    if (!prior) { discount = Math.round((base * P.friendDiscountPct) / 100); discountLabel = `Friend discount (${P.friendDiscountPct}%)`; }
+  }
+  // Personal offer (birthday gift, promotion) on Pro and Teams; the bigger discount wins.
+  if ((kind === 'pro' || kind === 'team') && user.offer_pct > 0 && user.offer_ends_at && new Date(user.offer_ends_at) > new Date()) {
+    const off = Math.round((base * user.offer_pct) / 100);
+    if (off > discount) { discount = off; discountLabel = `${user.offer_label || 'Your discount'} (${user.offer_pct}%)`; meta.offer = user.offer_pct; }
   }
   const afterDiscount = base - discount;
   const credit = Math.min(user.credit_naira || 0, Math.max(0, afterDiscount - 100)); // Paystack minimum ₦100
   const total = afterDiscount - credit;
-  return { base, discount, credit, total, label, meta };
+  return { base, discount, discountLabel, credit, total, label, meta };
 }
 
 async function commissionRate(affiliateId, kind, conn = db) {
@@ -106,6 +112,7 @@ async function fulfil(reference, { paidAmountNaira } = {}) {
       const from = isFuture(user.plan_expires_at) ? new Date(user.plan_expires_at) : now;
       const upd = { plan: 'pro', plan_expires_at: addYears(from, 1), updated_at: now };
       if (meta.founding) upd.founding_member = true;
+      if (meta.offer) Object.assign(upd, { offer_pct: 0, offer_ends_at: null });
       await trx('users').where({ id: user.id }).update(upd);
     } else if (pay.kind === 'footer') {
       const card = await trx('cards').where({ id: pay.target_id, user_id: user.id }).first();
@@ -117,6 +124,7 @@ async function fulfil(reference, { paidAmountNaira } = {}) {
       const team = await trx('teams').where({ id: pay.target_id }).first();
       if (team) {
         const from = isFuture(team.paid_until) ? new Date(team.paid_until) : now;
+        if (meta.offer) await trx('users').where({ id: user.id }).update({ offer_pct: 0, offer_ends_at: null });
         await trx('teams').where({ id: team.id }).update({
           seats: Math.max(team.seats || 0, meta.seats || 0),
           paid_until: addYears(from, 1),

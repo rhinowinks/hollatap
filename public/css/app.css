@@ -315,3 +315,6 @@ hr{border:none;border-top:1px solid var(--border);margin:28px 0}
 .perk-copy input{flex:1;min-width:0;border-radius:var(--r-md);border:0;padding:10px 12px;font:inherit;font-size:14px}
 @media (max-width:860px){.perks{grid-template-columns:1fr}}
 .leads-row .gs-head .btn{white-space:nowrap;flex:none}
+.backbar{padding-top:14px}
+.backlink{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:15px;color:var(--ink,#0F1B2D);text-decoration:none;padding:6px 12px 6px 8px;border-radius:999px;border:1px solid var(--line,#E5E1D8)}
+.backlink:hover{border-color:currentColor}

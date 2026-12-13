@@ -98,7 +98,8 @@ function start() {
   const tick = async () => {
     await runOnce().catch((e) => console.error('[jobs]', e.message));
     await crm.syncAll().catch((e) => console.error('[crm sync]', e.message));
-    if (config.crmFull) await crm.runOccasions().catch((e) => console.error('[occasions]', e.message));
+    await crm.runOccasions().catch((e) => console.error('[occasions]', e.message));
+    await crm.runReminders().catch((e) => console.error('[reminders]', e.message));
     await weeklySummary().catch((e) => console.error('[weekly]', e.message));
   };
   setTimeout(tick, 10 * 1000).unref();

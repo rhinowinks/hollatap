@@ -24,7 +24,7 @@ router.use('/admin', (req, res, next) => {
     return res.redirect('/admin/login');
   }
   res.locals.role = role;
-  res.locals.perms = (crm.CAN[role] || []).filter((p) => config.crmFull || !['bulk', 'occasions'].includes(p));
+  res.locals.perms = crm.CAN[role] || [];
   res.locals.crmFull = config.crmFull;
   res.locals.C = crm;
   res.locals.naira = naira;
@@ -43,6 +43,8 @@ const staffName = (s) => (s ? (s.name || s.email.split('@')[0]) : '');
 const days = (req) => ([7, 14, 30, 90, 365].includes(Number(req.query.days)) ? Number(req.query.days) : 30);
 const csvCell = (v) => { const s = String(v == null ? '' : v); const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s; return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe; };
 const toInt = (v) => { const n = parseInt(String(v || '').replace(/[^\d]/g, ''), 10); return Number.isFinite(n) ? n : 0; };
+// HollaTap messages its own sign-ups only; other lists live in the Rhinowinks CRM.
+const signupsOnlyQ = (q) => (config.crmFull ? q : q.whereNotNull('crm_contacts.user_id'));
 const mmdd = (v) => { const m = String(v || '').match(/^(?:\d{4}-)?(\d{2})-(\d{2})$/); return m ? `${m[1]}-${m[2]}` : null; };
 
 // ---------- dashboard ----------
@@ -76,9 +78,7 @@ router.get('/admin', async (req, res) => {
   };
   const me = req.user.id;
   const today = {
-    tasks: await db('crm_tasks').leftJoin('crm_contacts', 'crm_tasks.contact_id', 'crm_contacts.id').whereNull('crm_tasks.done_at')
-      .where('crm_tasks.due_at', '<=', new Date(new Date().setHours(23, 59, 59, 999))).where((w) => (res.locals.role === 'owner' && !who ? w : w.where('crm_tasks.assignee_id', who ? Number(who) : me)))
-      .select('crm_tasks.*', 'crm_contacts.name as contact_name').orderBy('crm_tasks.due_at').limit(12),
+    signups: await db('crm_contacts').whereNotNull('user_id').orderBy('created_at', 'desc').limit(8),
     leads: await db('crm_contacts').where({ stage: 'new' }).whereNot({ source: 'signup' }).orderBy('created_at', 'desc').limit(8),
     trialsEnding: await db('users').whereBetween('trial_ends_at', [now, addDays(now, 3)]).where((w) => w.whereNull('plan_expires_at').orWhere('plan_expires_at', '<', now)).orderBy('trial_ends_at').limit(8),
     renewals: await db('users').whereIn('plan', ['pro', 'team']).whereBetween('plan_expires_at', [now, addDays(now, 30)]).orderBy('plan_expires_at').limit(8),
@@ -111,7 +111,7 @@ router.get('/admin/contacts', need('contacts'), async (req, res) => {
     .orderBy('crm_contacts.updated_at', 'desc').limit(50).offset((pg - 1) * 50);
   const tags = [...new Set((await db('crm_contacts').select('tags').whereNot({ tags: '' }).limit(3000)).flatMap((r) => r.tags.split(',').map((t) => t.trim()).filter(Boolean)))].sort();
   page(res, 'contacts', 'Contacts', {
-    section: 'crm', intro: config.crmFull ? 'Every sign-up, customer, lead and enquiry in one list. Filter, then act on the whole list.' : 'Everyone who has signed up for HollaTap. Marketing SMS and email run from the Rhinowinks CRM: export this list to use it there.',
+    section: 'crm', intro: config.crmFull ? 'Every sign-up, customer, lead and enquiry in one list. Filter, then act on the whole list.' : 'Everyone who has signed up for HollaTap. Filter, then send reminders, greetings or offers to the list. Marketing to people who have not signed up runs from the Rhinowinks CRM.',
     rows, total, pg, seg, qs: new URLSearchParams(seg).toString(), tags, staff: await staffList(), industries: INDUSTRIES,
     actions: config.crmFull ? [{ href: '/admin/contacts/new', label: 'Add contact', primary: true }, { href: `/admin/contacts.csv?${new URLSearchParams(seg)}`, label: 'Export CSV' }] : [{ href: `/admin/contacts.csv?${new URLSearchParams(seg)}`, label: 'Export CSV', primary: true }],
   });
@@ -251,9 +251,6 @@ router.post('/admin/contacts/:id/activity', need('contacts'), async (req, res) =
     await db('crm_contacts').where({ id: c.id }).update({ stage: req.body.stage, updated_at: new Date() });
     await crm.log(c.id, req.user.id, 'stage', `Stage: ${crm.label(crm.CONTACT_STAGES, c.stage)} → ${crm.label(crm.CONTACT_STAGES, req.body.stage)}`);
   }
-  if (req.body.follow_up) {
-    await db('crm_tasks').insert({ title: clean(req.body.follow_title, 200) || `Follow up with ${c.name}`, contact_id: c.id, assignee_id: c.owner_id || req.user.id, created_by: req.user.id, due_at: new Date(`${req.body.follow_up}T09:00:00+01:00`) });
-  }
   flash(req, 'success', 'Logged.');
   res.redirect(`/admin/contacts/${c.id}`);
 });
@@ -268,7 +265,7 @@ router.post('/admin/contacts/:id/message', need('messages'), async (req, res) =>
   if (st.status === 'skipped') flash(req, 'warn', channel === 'sms' ? 'No phone number on this contact.' : 'No email address on this contact.');
   else if (st.status === 'failed') flash(req, 'error', `Not sent: ${st.error || 'the provider refused it'}.`);
   else flash(req, 'success', st.status === 'simulated' ? `Recorded as a test (${channel === 'sms' ? 'Termii key not set yet' : 'demo contact or email not set up'}). Nothing was sent.` : `${channel === 'sms' ? 'SMS' : 'Email'} sent to ${c.name}.`);
-  res.redirect(`/admin/contacts/${c.id}`);
+  res.redirect(req.body.back === 'enquiries' ? '/admin/enquiries' : `/admin/contacts/${c.id}`);
 });
 
 router.post('/admin/contacts/:id/delete', need('settings'), async (req, res) => {
@@ -284,18 +281,38 @@ router.post('/admin/contacts/:id/delete', need('settings'), async (req, res) => 
 // ---------- deals ----------
 router.get('/admin/pipeline', need('pipeline'), async (req, res) => {
   await crm.syncAll().catch(() => {});
-  const product = req.query.product || '';
-  const who = req.query.who || '';
-  const q = db('crm_deals').leftJoin('crm_contacts', 'crm_deals.contact_id', 'crm_contacts.id').leftJoin('users as o', 'crm_deals.owner_id', 'o.id')
-    .select('crm_deals.*', 'crm_contacts.name as contact_name', 'crm_contacts.company as contact_company', 'o.email as owner_email', 'o.name as owner_name');
-  if (product) q.where('crm_deals.product', product);
-  if (who) q.where('crm_deals.owner_id', Number(who));
-  q.where((w) => w.whereNotIn('crm_deals.stage', ['won', 'lost']).orWhere('crm_deals.closed_at', '>=', new Date(Date.now() - 60 * 864e5)));
-  const deals = await q.orderBy('crm_deals.updated_at', 'desc').limit(1000);
-  page(res, 'pipeline', 'Deals pipeline', {
-    section: 'crm', intro: 'Drag a deal to move it to the next stage. Won and lost deals stay on the board for 60 days.',
-    deals, product, who, staff: await staffList(), actions: [{ href: '/admin/contacts', label: 'Find a contact to add a deal' }],
+  const now = new Date();
+  const cols = [];
+  for (const [key, label, hint] of crm.SIGNUP_STAGES) {
+    const base = () => crm.stageFilter(key, now)(db('users').where({ 'users.is_demo': false }).whereNull('users.team_id'));
+    const people = await base().leftJoin('crm_contacts', 'crm_contacts.user_id', 'users.id')
+      .select('users.id', 'users.name', 'users.email', 'users.created_at', 'users.trial_ends_at', 'users.plan_expires_at', 'users.offer_pct', 'users.offer_ends_at', 'users.signup_source', 'users.marketing_opt_in', 'crm_contacts.id as contact_id', 'crm_contacts.phone')
+      .orderBy(key === 'paid' || key === 'lapsed' ? 'users.plan_expires_at' : 'users.created_at', key === 'lapsed' ? 'desc' : 'desc').limit(40);
+    cols.push({ key, label, hint, total: await count(base()), people });
+  }
+  page(res, 'pipeline', 'Sign-up pipeline', {
+    section: 'crm', intro: 'Every HollaTap account, from new sign-up to paying customer. Each person sits in one column and moves on their own as they trial, take an offer or pay. Give free and trial accounts a personal discount to bring them across.',
+    cols, actions: [{ href: '/admin/messages?plan=free', label: 'Message free accounts' }],
   });
+});
+
+// Personal discount for one sign-up, sent by SMS and/or email.
+router.post('/admin/contacts/:id/offer', need('messages'), async (req, res) => {
+  const c = await loadContact(req, res); if (!c) return;
+  if (!c.user_id) { flash(req, 'warn', 'Discounts are for HollaTap sign-ups only.'); return back(req, res, `/admin/contacts/${c.id}`); }
+  const pct = Math.max(5, Math.min(50, toInt(req.body.pct) || 20));
+  const offer = await crm.grantOffer(c.user_id, pct, toInt(req.body.days) || 7, clean(req.body.label, 60) || 'Your special offer');
+  if (!offer) { flash(req, 'warn', `${c.name} already pays, so no discount was given.`); return back(req, res, `/admin/contacts/${c.id}`); }
+  const channel = ['sms', 'email', 'both', 'none'].includes(req.body.channel) ? req.body.channel : 'both';
+  let note = '';
+  if (channel !== 'none') {
+    const r = await crm.sendToContact(c, { channel, subject: `${offer.pct}% off HollaTap Pro, just for you`, body: 'Hi {first_name}, here is a personal offer from HollaTap.', staffId: req.user.id, kind: 'offer', offer });
+    const ok = r.filter((x) => x.status === 'sent' || x.status === 'simulated').map((x) => x.channel.toUpperCase());
+    note = ok.length ? ` Sent by ${ok.join(' and ')}.` : ' Not sent: no phone/email, or they have not agreed to offers.';
+  }
+  await crm.log(c.id, req.user.id, 'system', `Discount given: ${offer.pct}% until ${offer.ends.toLocaleDateString('en-GB')}`);
+  flash(req, 'success', `${c.name} has ${offer.pct}% off Pro until ${offer.ends.toLocaleDateString('en-GB')}.${note}`);
+  back(req, res, `/admin/contacts/${c.id}`);
 });
 
 router.post('/admin/deals', need('pipeline'), async (req, res) => {
@@ -331,45 +348,20 @@ router.post('/admin/deals/:id', need('pipeline'), async (req, res) => {
   back(req, res, '/admin/pipeline');
 });
 
-// ---------- tasks ----------
-router.get('/admin/tasks', need('tasks'), async (req, res) => {
-  const view = ['mine', 'all', 'done'].includes(req.query.view) ? req.query.view : 'mine';
-  const q = db('crm_tasks').leftJoin('crm_contacts', 'crm_tasks.contact_id', 'crm_contacts.id').leftJoin('users as a', 'crm_tasks.assignee_id', 'a.id')
-    .select('crm_tasks.*', 'crm_contacts.name as contact_name', 'a.email as assignee_email', 'a.name as assignee_name');
-  if (view === 'done') q.whereNotNull('crm_tasks.done_at').orderBy('crm_tasks.done_at', 'desc');
-  else q.whereNull('crm_tasks.done_at').orderBy('crm_tasks.due_at');
-  if (view === 'mine') q.where('crm_tasks.assignee_id', req.user.id);
-  page(res, 'tasks', 'Tasks', { section: 'crm', intro: 'Follow-ups and jobs for the team. Overdue tasks are shown in red.', tasks: await q.limit(300), view, staff: await staffList() });
-});
-router.post('/admin/tasks', need('tasks'), async (req, res) => {
-  const title = clean(req.body.title, 200);
-  if (!title) return back(req, res, '/admin/tasks');
-  const due = req.body.due ? new Date(`${req.body.due}T${/^\d{2}:\d{2}$/.test(req.body.time || '') ? req.body.time : '09:00'}:00+01:00`) : null;
-  await db('crm_tasks').insert({ title, contact_id: Number(req.body.contact_id) || null, assignee_id: Number(req.body.assignee_id) || req.user.id, created_by: req.user.id, due_at: due });
-  const assignee = Number(req.body.assignee_id) && Number(req.body.assignee_id) !== req.user.id ? await db('users').where({ id: Number(req.body.assignee_id) }).first() : null;
-  if (assignee) await mailer.send({ to: assignee.email, subject: `New task: ${title}`, title: 'New task for you', html: `<p>${staffName(req.user)} gave you a task:</p><p><b>${title.replace(/</g, '&lt;')}</b>${due ? `<br>Due ${due.toLocaleString('en-GB', { timeZone: 'Africa/Lagos' })}` : ''}</p><p><a href="${config.baseUrl}/admin/tasks" style="color:#C2410C">Open your tasks</a></p>`, text: `New task: ${title}` }).catch(() => {});
-  flash(req, 'success', 'Task added.');
-  back(req, res, '/admin/tasks');
-});
-router.post('/admin/tasks/:id/done', need('tasks'), async (req, res) => {
-  const t = await db('crm_tasks').where({ id: Number(req.params.id) }).first();
-  if (t) {
-    await db('crm_tasks').where({ id: t.id }).update({ done_at: t.done_at ? null : new Date(), updated_at: new Date() });
-    if (!t.done_at && t.contact_id) await crm.log(t.contact_id, req.user.id, 'note', `Task done: ${t.title}`);
-  }
-  back(req, res, '/admin/tasks');
-});
+// Tasks were removed (Dec 2026): follow-ups are run from the Rhinowinks CRM.
+router.get('/admin/tasks', (req, res) => res.redirect('/admin'));
 
 // ---------- SMS & email ----------
 router.get('/admin/messages', need('messages'), async (req, res) => {
   const seg = crm.segmentFrom(req.query);
-  const audience = Object.keys(seg).length ? await count(crm.applySegment(db('crm_contacts'), seg)) : null;
+  const list = () => signupsOnlyQ(crm.applySegment(db('crm_contacts'), seg));
+  const audience = Object.keys(seg).length ? await count(list()) : null;
   const reach = Object.keys(seg).length ? {
-    sms: await count(crm.applySegment(db('crm_contacts'), seg).where({ sms_ok: true }).whereNotNull('phone')),
-    email: await count(crm.applySegment(db('crm_contacts'), seg).where({ email_ok: true }).whereNotNull('email')),
+    sms: await count(list().whereNotNull('phone')), smsOk: await count(list().where({ sms_ok: true }).whereNotNull('phone')),
+    email: await count(list().whereNotNull('email')), emailOk: await count(list().where({ email_ok: true }).whereNotNull('email')),
   } : null;
   page(res, 'messages', 'SMS & Email', {
-    section: 'crm', intro: 'Send one message, or send to a whole list. SMS goes through Termii; email goes from HollaTap.',
+    section: 'crm', intro: 'Reminders, payment notices, promotions and discounts for HollaTap sign-ups. SMS goes through Termii; email goes from HollaTap. Marketing to people who have not signed up runs from the Rhinowinks CRM.',
     seg, qs: new URLSearchParams(seg).toString(), audience, reach,
     templates: await db('crm_templates').orderBy('name'),
     campaigns: await db('crm_campaigns').orderBy('id', 'desc').limit(30),
@@ -385,12 +377,17 @@ router.post('/admin/campaigns', need('bulk'), async (req, res) => {
   const name = clean(req.body.name, 160) || `${channel.toUpperCase()} ${new Date().toLocaleDateString('en-GB')}`;
   if (!body) { flash(req, 'warn', 'Write the message first.'); return back(req, res, '/admin/messages'); }
   if (!Object.keys(seg).length && req.body.everyone !== 'yes') { flash(req, 'warn', 'Pick a list with the filters first, or tick "Send to everyone who agreed to messages".'); return back(req, res, '/admin/messages'); }
-  const [cid] = await db('crm_campaigns').insert({ name, channel, segment_json: JSON.stringify(seg), subject: clean(req.body.subject, 200), body, status: 'sending', created_by: req.user.id }).returning('id');
+  const purpose = req.body.purpose === 'service' ? 'service' : 'promo';
+  const offerPct = purpose === 'promo' ? Math.max(0, Math.min(50, toInt(req.body.offer_pct))) : 0;
+  const offerDays = Math.max(1, Math.min(60, toInt(req.body.offer_days) || 7));
+  const [cid] = await db('crm_campaigns').insert({ name, channel, segment_json: JSON.stringify(seg), subject: clean(req.body.subject, 200), body, status: 'sending', created_by: req.user.id, purpose, offer_pct: offerPct, offer_days: offerDays }).returning('id');
   const campaignId = typeof cid === 'object' ? cid.id : cid;
-  const people = await crm.applySegment(db('crm_contacts'), seg).limit(20000);
+  const people = await signupsOnlyQ(crm.applySegment(db('crm_contacts'), seg)).limit(20000);
   let sent = 0; let failed = 0; let skipped = 0;
   for (const c of people) {
-    const r = await crm.sendToContact(c, { channel, subject: req.body.subject, body, staffId: req.user.id, kind: 'campaign', campaignId, marketing: true });
+    const offer = offerPct && c.user_id ? await crm.grantOffer(c.user_id, offerPct, offerDays, clean(req.body.offer_label, 60) || name) : null;
+    // Reminders and payment notices are service messages; promotions only reach people who agreed to offers.
+    const r = await crm.sendToContact(c, { channel, subject: req.body.subject, body, staffId: req.user.id, kind: purpose === 'service' ? 'notice' : 'campaign', campaignId, marketing: purpose === 'promo', offer });
     for (const x of r) { if (x.status === 'sent' || x.status === 'simulated') sent++; else if (x.status === 'failed') failed++; else skipped++; }
   }
   await db('crm_campaigns').where({ id: campaignId }).update({ status: 'sent', sent_count: sent, failed_count: failed, sent_at: new Date() });
@@ -418,11 +415,12 @@ router.get('/admin/occasions', need('occasions'), async (req, res) => {
   const now = new Date();
   const next30 = [];
   for (let i = 0; i < 30; i++) { const x = addDays(now, i); next30.push(`${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`); }
-  const birthdays = await db('crm_contacts').whereIn('birthday', next30).select('id', 'name', 'company', 'birthday', 'phone', 'email', 'sms_ok', 'email_ok').limit(200);
+  const birthdays = await signupsOnlyQ(db('crm_contacts')).whereIn('birthday', next30).select('id', 'name', 'company', 'birthday', 'phone', 'email', 'sms_ok', 'email_ok').limit(200);
   birthdays.sort((a, b) => next30.indexOf(a.birthday) - next30.indexOf(b.birthday));
   page(res, 'occasions', 'Birthdays & special days', {
-    section: 'crm', intro: 'Greetings go out at 8am Lagos time on the day, only to contacts who agreed to messages. Turn on "Send automatically" for each one you want.',
-    occasions, birthdays, withBirthday: await count(db('crm_contacts').whereNotNull('birthday')), smsEnabled: config.smsEnabled,
+    section: 'crm', intro: 'Greetings go out at 8am Lagos time on the day, by SMS and email, to sign-ups who agreed to messages. Add a discount and free accounts get a personal offer with their greeting.',
+    occasions, birthdays, withBirthday: await count(signupsOnlyQ(db('crm_contacts')).whereNotNull('birthday')), smsEnabled: config.smsEnabled, mailEnabled: config.mailEnabled,
+    reminders: crm.REMINDERS, remindersOn: (await crm.getSetting('auto_reminders', 'on')) === 'on',
   });
 });
 router.post('/admin/occasions', need('occasions'), async (req, res) => {
@@ -430,6 +428,7 @@ router.post('/admin/occasions', need('occasions'), async (req, res) => {
     name: clean(req.body.name, 120), date: mmdd(req.body.date), channel: ['sms', 'email', 'both'].includes(req.body.channel) ? req.body.channel : 'sms',
     subject: clean(req.body.subject, 200) || null, body: String(req.body.body || '').trim().slice(0, 1000), auto: req.body.auto === 'on',
     audience: ['all', 'customers', 'leads'].includes(req.body.audience) ? req.body.audience : 'all',
+    offer_pct: Math.max(0, Math.min(50, toInt(req.body.offer_pct))), offer_days: Math.max(1, Math.min(60, toInt(req.body.offer_days) || 7)),
   };
   const id = Number(req.body.id);
   const existing = id ? await db('crm_occasions').where({ id }).first() : null;
@@ -440,6 +439,11 @@ router.post('/admin/occasions', need('occasions'), async (req, res) => {
   flash(req, 'success', 'Saved.');
   res.redirect('/admin/occasions');
 });
+router.post('/admin/reminders', need('occasions'), async (req, res) => {
+  await crm.setSetting('auto_reminders', req.body.on === 'on' ? 'on' : 'off');
+  flash(req, 'success', req.body.on === 'on' ? 'Automatic reminders are on.' : 'Automatic reminders are off.');
+  res.redirect('/admin/occasions#reminders');
+});
 router.post('/admin/occasions/:id/delete', need('bulk'), async (req, res) => {
   await db('crm_occasions').where({ id: Number(req.params.id), is_birthday: false }).del();
   res.redirect('/admin/occasions');
@@ -449,7 +453,7 @@ router.post('/admin/occasions/:id/delete', need('bulk'), async (req, res) => {
 router.get('/admin/enquiries', need('enquiries'), async (req, res) => {
   await crm.syncAll().catch(() => {});
   const rows = await db('enquiries').leftJoin('crm_contacts', 'crm_contacts.enquiry_id', 'enquiries.id').select('enquiries.*', 'crm_contacts.id as contact_id').orderBy('enquiries.id', 'desc').limit(300);
-  page(res, 'enquiries', 'Enquiries', { section: 'crm', intro: 'Every "Talk to us" and Enterprise form. Each one is already a contact with a deal in the pipeline.', rows });
+  page(res, 'enquiries', 'Enquiries', { section: 'crm', intro: `Every "Talk to us" and Enterprise form. Reply by SMS or email right here. Each new enquiry is also texted to ${config.enquiryAlertPhone} so someone can respond within 5 minutes.`, rows, templates: await db('crm_templates').orderBy('name') });
 });
 
 // ---------- money ----------

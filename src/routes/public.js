@@ -38,7 +38,7 @@ const HOME_FAQ = [
   ['How much does an NFC business card cost in Nigeria with HollaTap?', `A HollaTap NFC tap card is ${naira(config.pricing.nfcCard)}, delivered in Lagos in 2 to 3 working days. A replacement for a lost card is ${naira(config.pricing.nfcReplacement)}. The digital card with a QR code is free.`],
   ['Can companies order branded NFC cards for staff?', `Yes. HollaTap Teams is ${naira(config.pricing.teamSeat)} per staff a year (${naira(config.pricing.teamSeat50)} from 50 staff), with one dashboard and a locked company design. Branded staff tap cards can be ordered at ${naira(config.pricing.nfcCard)} per card (included from ${config.pricing.teamCardIncludedFrom} staff). Cards are switched off when staff leave.`],
   ['Do the people I meet need an app?', "No. Your card opens in their phone's browser, from a QR scan or a tap. Saving you takes one tap on iPhone and Android."],
-  ['Is it really free?', 'Yes. The free plan gives you 2 cards with QR, link, WhatsApp button and 5 links, for as long as you want. You only pay for more cards, no HollaTap line, statistics or a tap card.'],
+  ['Is it really free?', 'Yes. The free plan gives you 1 card with QR, link, WhatsApp button and 3 links, for as long as you want. You only pay for more cards, no HollaTap line, statistics or a tap card.'],
   ['How does the tap card work?', 'It has a small NFC chip inside. When someone holds it near the back of their phone, the phone opens your HollaTap page. The QR code on the back works for every other phone.'],
   ['What happens after my 14-day Pro trial?', 'Your account goes back to the free plan on its own. Nothing is charged, and your cards keep working.'],
   ['Can I change my details after sharing my card?', 'Yes. Edit your card and the same QR, link and tap card show the new details straight away.'],
@@ -209,6 +209,13 @@ router.post('/enquiry', enquiryLimiter, antibot.check({ human: true, silent: (re
   const row = { user_id: req.user ? req.user.id : null, product, name, email, phone: cleanPhone(req.body.phone), company: clean(req.body.company, 160), message: clean(req.body.message, 2000) };
   const [eid] = await db('enquiries').insert(row).returning('id');
   await require('../lib/crm').upsertFromEnquiry({ ...row, id: typeof eid === 'object' ? eid.id : eid }).catch((e) => console.error('[crm]', e.message));
+  // Text the sales line straight away so someone can reply within 5 minutes.
+  if (config.enquiryAlertPhone) {
+    const alert = `HollaTap enquiry (${product}): ${row.name}${row.company ? `, ${row.company}` : ''}. ${row.phone || row.email}. ${String(row.message || '').slice(0, 70)}`.slice(0, 300);
+    require('../lib/sms').sendOne(config.enquiryAlertPhone, alert, 'dnd')
+      .then((r) => db('crm_messages').insert({ channel: 'sms', to: r.to || config.enquiryAlertPhone, body: alert, kind: 'alert', status: r.status, provider_ref: r.ref || null, error: r.error || null }))
+      .catch((e) => console.error('[enquiry sms]', e.message));
+  }
   for (const admin of config.adminEmails) {
     await mailer.send({
       to: admin,

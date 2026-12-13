@@ -34,8 +34,7 @@
         <div class="pf"><label for="sum">Notes</label><textarea id="sum" name="summary" placeholder="Called Tunde. Wants 40 cards for his sales team; send the Teams price by Friday." required></textarea></div>
         <div class="pform row">
           <div class="pf"><label for="ns">Move stage to</label><select id="ns" name="stage"><option value="">Keep as it is</option><% C.CONTACT_STAGES.forEach(([k, l]) => { %><option value="<%= k %>"><%= l %></option><% }) %></select></div>
-          <div class="pf"><label for="fu">Remind me to follow up on</label><input id="fu" name="follow_up" type="date"></div>
-          <div class="pf"><label for="ft">Follow-up task</label><input id="ft" name="follow_title" placeholder="Follow up with <%= c.name.split(' ')[0] %>"></div>
+
         </div>
         <div><button class="pbtn primary" type="submit">Save</button></div>
       </form>
@@ -116,24 +115,22 @@
     </div>
     <% } %>
 
-    <div class="panel">
-      <h2>Tasks</h2>
-      <% if (!tasks.length) { %><p class="empty">No tasks.</p><% } %>
-      <% tasks.forEach(t => { %>
-        <form method="post" action="/admin/tasks/<%= t.id %>/done" style="display:flex;gap:10px;align-items:center;margin-bottom:8px">
-          <input type="hidden" name="_csrf" value="<%= csrf %>">
-          <button class="pbtn sm" type="submit" aria-label="<%= t.done_at ? 'Mark not done' : 'Mark done' %>"><%= t.done_at ? '↺' : '✓' %></button>
-          <span style="<%= t.done_at ? 'text-decoration:line-through;color:var(--muted)' : '' %>"><%= t.title %><span class="small muted"><%= t.due_at ? ' · ' + new Date(t.due_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '' %></span></span>
-        </form>
-      <% }) %>
-      <form method="post" action="/admin/tasks" class="pform" style="margin-top:12px">
-        <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="contact_id" value="<%= c.id %>">
-        <div class="pf"><label for="tt">New task</label><input id="tt" name="title" placeholder="Send proposal"></div>
-        <div class="pform row"><div class="pf"><label for="td">Due</label><input id="td" name="due" type="date"></div>
-        <div class="pf"><label for="ta">For</label><select id="ta" name="assignee_id"><% staff.forEach(s => { %><option value="<%= s.id %>" <%= s.id === (c.owner_id || user.id) ? 'selected' : '' %>><%= s.name || s.email %></option><% }) %></select></div></div>
-        <div><button class="pbtn sm" type="submit">Add task</button></div>
+    <% if (c.user_id && perms.includes('messages')) { %>
+    <div class="panel" id="offer">
+      <h2>Personal discount</h2>
+      <% if (account && account.offer_pct > 0 && account.offer_ends_at && new Date(account.offer_ends_at) > new Date()) { %><p class="small"><b><%= account.offer_pct %>% off</b> until <%= new Date(account.offer_ends_at).toLocaleDateString('en-GB') %><%= account.offer_label ? ' (' + account.offer_label + ')' : '' %>.</p><% } %>
+      <p class="small muted">Gives <%= c.name.split(' ')[0] %> a discount on Pro and Teams, and tells them by SMS and email.</p>
+      <form method="post" action="/admin/contacts/<%= c.id %>/offer" class="pform">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="pform row">
+          <div class="pf"><label for="op">Discount</label><select id="op" name="pct"><% [10, 15, 20, 25, 30].forEach(p => { %><option value="<%= p %>" <%= p === 20 ? 'selected' : '' %>><%= p %>%</option><% }) %></select></div>
+          <div class="pf"><label for="od">For</label><select id="od" name="days"><% [3, 7, 14, 30].forEach(d => { %><option value="<%= d %>" <%= d === 7 ? 'selected' : '' %>><%= d %> days</option><% }) %></select></div>
+        </div>
+        <div class="pf"><label for="oc">Tell them by</label><select id="oc" name="channel"><option value="both">SMS and email</option><option value="sms">SMS</option><option value="email">Email</option><option value="none">Don't send, just apply it</option></select></div>
+        <div><button class="pbtn primary sm" type="submit">Give discount</button></div>
       </form>
     </div>
+    <% } %>
 
     <details class="panel">
       <summary style="cursor:pointer;font-weight:800">Edit details</summary>

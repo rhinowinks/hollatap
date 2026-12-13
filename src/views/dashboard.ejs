@@ -11,11 +11,14 @@
       </p>
     </div>
     <div class="btn-row">
-      <a class="btn primary" href="/cards/new">New card</a>
+      <% if (plan !== 'free' || !cards.length) { %><a class="btn primary" href="/cards/new">New card</a><% } %>
+      <a class="btn" href="/checkout/nfc">Order tap card</a>
       <% if (user.plan !== 'pro' && plan !== 'team') { %><a class="btn" href="/checkout/pro">Get Pro<% if (founding.open) { %> for ₦20,000<% } %></a><% } %>
     </div>
   </div>
 
+  <% if (offer && plan !== 'team' && user.plan !== 'pro') { %><div class="flash success" style="margin-top:20px"><b><%= offer.label || 'Your discount' %>:</b> <%= offer.pct %>% off HollaTap Pro until <%= offer.ends.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) %>. <a href="/checkout/pro">Use it now</a></div><% } %>
+  <% if (!user.birthday && cards.length) { %><p class="small muted" style="margin:16px 0 0">Tell us your birthday and we'll send you a gift on the day. <a href="/account#birthday">Add my birthday</a></p><% } %>
   <% if (companyTeam) { %><div class="flash warn" style="margin-top:20px"><%= companyTeam.name %> uses HollaTap Teams. Ask your company admin to invite <b><%= user.email %></b> for a verified company card.</div><% } %>
 
   <% if (justCreated) { const c = cards.find(x => x.id === justCreated); if (c) { %>

@@ -6,7 +6,14 @@
     <div class="field"><label>Email</label><p style="margin:0"><%= user.email %></p></div>
     <div class="field"><label for="nm">Name</label><input id="nm" name="name" type="text" maxlength="120" value="<%= user.name || '' %>"></div>
     <div class="field"><label for="ind">Industry</label><select id="ind" name="industry"><option value="">Choose…</option><% industries.forEach(i => { %><option <%= user.industry === i ? 'selected' : '' %>><%= i %></option><% }) %></select></div>
-    <div class="field"><label class="check"><input type="checkbox" name="marketing_opt_in" <%= user.marketing_opt_in ? 'checked' : '' %>> <span>Send me occasional tips and offers. Unsubscribe any time.</span></label></div>
+    <% const bm = user.birthday ? Number(user.birthday.slice(0,2)) : 0, bd = user.birthday ? Number(user.birthday.slice(3)) : 0; %>
+    <fieldset class="field" id="birthday" style="border:none;padding:0"><legend style="font-weight:700;font-size:14px;margin-bottom:6px">Your birthday <span class="hint">(optional: we send you a gift on the day)</span></legend>
+      <div style="display:flex;gap:8px">
+        <select name="bday" aria-label="Day"><option value="">Day</option><% for (let d = 1; d <= 31; d++) { %><option value="<%= d %>" <%= bd === d ? 'selected' : '' %>><%= d %></option><% } %></select>
+        <select name="bmonth" aria-label="Month"><option value="">Month</option><% ['January','February','March','April','May','June','July','August','September','October','November','December'].forEach((m, i) => { %><option value="<%= i + 1 %>" <%= bm === i + 1 ? 'selected' : '' %>><%= m %></option><% }) %></select>
+      </div>
+    </fieldset>
+    <div class="field"><label class="check"><input type="checkbox" name="marketing_opt_in" <%= user.marketing_opt_in ? 'checked' : '' %>> <span>Send me birthday wishes, tips and offers by email and SMS. Unsubscribe any time.</span></label></div>
     <button class="btn primary" type="submit">Save</button>
   </form>
 

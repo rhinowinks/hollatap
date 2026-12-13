@@ -37,10 +37,19 @@ router.get('/upgrade', async (req, res) => {
   res.render('upgrade', { title: 'Plans and services', marketing: true, plan, founding, cards, sent: req.query.sent === '1', seoTitle: 'Digital Business Card Prices in Naira: Free, Pro, Teams | HollaTap', description: `HollaTap pricing in naira: free digital business card, Pro from ${naira(config.pricing.proFounding)} a year, Teams for staff, and NFC tap cards at ${naira(config.pricing.nfcCard)}.`, canonical: '/upgrade' });
 });
 
+// Delivery details we already know: the last order's, or the phone on the person's card.
+async function shipDefaults(user) {
+  const last = await db('payments').where({ user_id: user.id }).whereIn('kind', ['nfc', 'nfc_replacement']).orderBy('id', 'desc').first();
+  const m = last ? JSON.parse(last.meta_json || '{}') : {};
+  const card = await db('cards').where({ user_id: user.id }).orderBy('id').first();
+  return { name: m.ship_name || user.name || (card && card.full_name) || '', phone: m.ship_phone || (card && (card.phone || card.whatsapp)) || '', address: m.ship_address || (card && card.address) || '' };
+}
+
 router.get('/checkout/:kind', requireUser, async (req, res) => {
   const r = await quoteFor(req);
   if (!r) return res.status(404).render('error', { title: 'Not found', message: 'That product is not available.' });
-  res.render('checkout', { title: 'Checkout', kind: r.kind, q: r.q, opts: r.opts, needsShipping: r.kind === 'nfc' || r.kind === 'nfc_replacement' });
+  const needsShipping = r.kind === 'nfc' || r.kind === 'nfc_replacement';
+  res.render('checkout', { title: 'Checkout', kind: r.kind, q: r.q, opts: r.opts, needsShipping, ship: needsShipping ? await shipDefaults(req.user) : {} });
 });
 
 router.post('/checkout/:kind', requireUser, async (req, res) => {
@@ -53,7 +62,7 @@ router.post('/checkout/:kind', requireUser, async (req, res) => {
     meta.ship_phone = cleanPhone(req.body.ship_phone);
     meta.ship_address = clean(req.body.ship_address, 500);
     if (!meta.ship_name || !meta.ship_phone || !meta.ship_address) {
-      return res.status(400).render('checkout', { title: 'Checkout', kind, q, opts: r.opts, needsShipping: true, error: 'Add a delivery name, phone and address.' });
+      return res.status(400).render('checkout', { title: 'Checkout', kind, q, opts: r.opts, needsShipping: true, ship: { name: meta.ship_name || '', phone: req.body.ship_phone || '', address: meta.ship_address || '' }, error: 'Add a delivery name, phone and address.' });
     }
   }
   const reference = `HT-${kind.toUpperCase().slice(0, 4)}-${Date.now().toString(36).toUpperCase()}-${randomCode(4)}`;

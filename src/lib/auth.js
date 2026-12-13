@@ -24,7 +24,8 @@ async function loadUser(req, res, next) {
 function requireUser(req, res, next) {
   if (!req.user) {
     req.session.next = req.originalUrl;
-    return res.redirect('/login');
+    // Someone ordering a tap card without an account starts by making their free card.
+    return res.redirect(req.originalUrl.startsWith('/checkout') ? '/signup' : '/login');
   }
   next();
 }

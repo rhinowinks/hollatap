@@ -379,7 +379,7 @@ async function pngLogo() {
       r = await admin.post('/admin/demo/load', {}, '/admin/settings');
       assert.strictEqual(r.location, '/admin');
       assert((await db('crm_contacts').where({ is_demo: true }).count({ n: '*' }).first()).n > 50, 'demo contacts loaded');
-      const pages = ['/admin', '/admin/menu', '/admin/contacts', '/admin/contacts?stage=warm&plan=paid', '/admin/contacts/new', '/admin/pipeline', '/admin/tasks?view=all',
+      const pages = ['/admin', '/admin/menu', '/admin/contacts', '/admin/contacts?stage=warm&plan=paid', '/admin/contacts/new', '/admin/pipeline', '/admin/enquiries',
         '/admin/messages', '/admin/messages?stage=warm', '/admin/occasions', '/admin/revenue', '/admin/renewals', '/admin/reports?days=90', '/admin/staff', '/admin/audit', '/admin/settings', '/admin/affiliates', '/admin/users?q=example'];
       for (const p of pages) { r = await admin.get(p); assert.strictEqual(r.status, 200, `${p} ${r.status} ${r.text.slice(0, 300)}`); }
       r = await admin.get('/admin/contacts.csv?stage=warm');
@@ -396,7 +396,6 @@ async function pngLogo() {
       r = await admin.post(`/admin/contacts/${cid}/activity`, { type: 'call', summary: 'Wants 40 cards', stage: 'warm', follow_up: '2030-01-05' }, `/admin/contacts/${cid}`);
       const kemi = await db('crm_contacts').where({ id: cid }).first();
       assert.strictEqual(kemi.stage, 'warm');
-      assert(await db('crm_tasks').where({ contact_id: cid }).first(), 'follow-up task created');
       r = await admin.post(`/admin/contacts/${cid}/message`, { channel: 'sms', body: 'Hi {first_name}, here is HollaTap' }, `/admin/contacts/${cid}`);
       const msg = await db('crm_messages').where({ contact_id: cid, channel: 'sms' }).first();
       assert(msg && msg.status === 'simulated' && msg.body === 'Hi Kemi, here is HollaTap' && msg.to === '2348031234567', 'SMS recorded (Termii not configured)');
@@ -438,8 +437,7 @@ async function pngLogo() {
       r = await sales.post('/admin/campaigns', { segment: '{}', everyone: 'yes', channel: 'sms', body: 'x' }, '/admin/messages');
       assert.strictEqual(r.status, 403, 'sales cannot bulk send');
       // tasks, NFC stage, weekly summary
-      r = await admin.post('/admin/tasks', { title: 'Call ABC Bank', due: '2030-01-01', assignee_id: String((await db('users').where({ email: 'sales1@hollatap.com' }).first()).id) }, '/admin/tasks');
-      assert(mailer.sentLog.some((m) => m.to === 'sales1@hollatap.com' && /Call ABC Bank/.test(m.subject)), 'task emailed to assignee');
+      assert.strictEqual((await admin.get('/admin/tasks')).location, '/admin', 'tasks removed');
       const order = await db('nfc_orders').where({ is_demo: false }).first();
       if (order) { r = await admin.post(`/admin/nfc/orders/${order.id}`, { status: 'printing' }, '/admin/nfc'); assert.strictEqual((await db('nfc_orders').where({ id: order.id }).first()).status, 'printing'); }
       r = await admin.get('/admin/nfc'); assert.strictEqual(r.status, 200);
@@ -599,14 +597,92 @@ async function pngLogo() {
       config.crmFull = false;
       const r = await admin.get('/admin/contacts');
       assert.strictEqual(r.status, 200);
-      assert(!/Message this list|Import contacts|Add contact/.test(r.text), 'no marketing, import or manual add');
+      assert(!/Import contacts|Add contact/.test(r.text), 'no import or manual add');
+      assert(/Message this list/.test(r.text), 'sign-ups can be messaged');
       const leadOnly = await db('crm_contacts').whereNull('user_id').first();
       if (leadOnly) assert(!r.text.includes(`/admin/contacts/${leadOnly.id}"`), 'non-sign-up contacts hidden');
       assert.strictEqual((await admin.get('/admin/contacts/new')).location, '/admin/contacts', 'manual add turned off');
-      assert.strictEqual((await admin.get('/admin/occasions')).status, 403, 'birthday and special-day greetings off');
-      assert(!/SMS &amp; Email/.test((await admin.get('/admin/menu')).text), 'SMS & Email hidden');
+      assert.strictEqual((await admin.get('/admin/occasions')).status, 200, 'birthdays and reminders page');
+      assert(/SMS &amp; Email/.test((await admin.get('/admin/menu')).text), 'SMS & Email for sign-ups');
+      assert(!/Tasks/.test((await admin.get('/admin/menu')).text), 'Tasks gone from the menu');
+      // a list send reaches sign-ups only, never imported leads
+      const crmLib = require('../src/lib/crm');
+      const lead = await db('crm_contacts').whereNull('user_id').where({ sms_ok: true }).whereNotNull('phone').first();
+      const before = await db('crm_messages').count({ n: '*' }).first();
+      await admin.post('/admin/campaigns', { segment: '{}', everyone: 'yes', channel: 'sms', name: 'Signups only', body: 'Hi {first_name}', purpose: 'service' }, '/admin/messages');
+      if (lead) assert(!(await db('crm_messages').where({ contact_id: lead.id, body: 'Hi ' + lead.name.split(' ')[0] }).whereRaw("kind = 'notice'").first()), 'leads not messaged');
+      const sent = await db('crm_messages').where({ kind: 'notice' }).whereNotNull('contact_id');
+      for (const m of sent) assert((await db('crm_contacts').where({ id: m.contact_id }).first()).user_id, 'only sign-ups messaged');
+      assert(Number((await db('crm_messages').count({ n: '*' }).first()).n) >= Number(before.n), 'notice ran');
+
+      // personal discount: a free account gets an offer, sees it at checkout, and it clears after paying
+      const fc = new Client();
+      await fc.login('freebie@example.com', { marketing_opt_in: 'on' });
+      await fc.postMultipart('/cards', { full_name: 'Zainab Free', phone: '08035550000', template: 'classic', accent: '#0F1B2D' }, '/cards/new');
+      const fu = await db('users').where({ email: 'freebie@example.com' }).first();
+      await db('users').where({ id: fu.id }).update({ trial_ends_at: null, created_at: new Date(Date.now() - 30 * 864e5) });
+      await crmLib.upsertFromUser(await db('users').where({ id: fu.id }).first());
+      const fcc = await db('crm_contacts').where({ user_id: fu.id }).first();
+      assert.strictEqual(fcc.phone, '08035550000', 'phone copied from the card');
+      assert(fcc.sms_ok && fcc.email_ok, 'consent follows the account setting');
+      let pl = await admin.get('/admin/pipeline');
+      assert(pl.status === 200 && /Free plan/.test(pl.text) && pl.text.includes('freebie@example.com'), 'free account on the pipeline');
+      let rr = await admin.post(`/admin/contacts/${fcc.id}/offer`, { pct: '25', days: '7', channel: 'both' }, '/admin/pipeline');
+      const fu2 = await db('users').where({ id: fu.id }).first();
+      assert.strictEqual(fu2.offer_pct, 25, 'offer granted');
+      assert(mailer.sentLog.some((m) => m.to === 'freebie@example.com' && /25% off HollaTap Pro until/.test(m.text || '')), 'offer emailed');
+      assert(await db('crm_messages').where({ contact_id: fcc.id, channel: 'sms', kind: 'offer' }).first(), 'offer texted');
+      pl = await admin.get('/admin/pipeline');
+      assert(/Discount offered/.test(pl.text), 'moves to Discount offered');
+      let co = await fc.get('/checkout/pro');
+      assert(/\(25%\)/.test(co.text), 'discount shown at checkout');
+      const dash = await fc.get('/dashboard');
+      assert(/25% off HollaTap Pro/.test(dash.text), 'offer shown on the dashboard');
+      // birthday on the account page; greeting carries a gift for free accounts
+      await db('users').where({ id: fu.id }).update({ offer_pct: 0, offer_ends_at: null });
+      rr = await fc.post('/account', { name: 'Zainab Free', bday: '9', bmonth: '7', marketing_opt_in: 'on' }, '/account');
+      assert.strictEqual((await db('crm_contacts').where({ id: fcc.id }).first()).birthday, '07-09', 'birthday synced to CRM');
+      await crmLib.runOccasions(new Date('2032-07-09T09:00:00+01:00'));
+      assert((await db('users').where({ id: fu.id }).first()).offer_pct === 20, 'birthday gift granted');
+      assert(mailer.sentLog.some((m) => m.to === 'freebie@example.com' && /Happy birthday/.test(m.text || '') && /Birthday gift: 20% off/.test(m.text || '')), 'birthday email with gift');
+      // automatic reminders: trial ending, once
+      await db('users').where({ id: fu.id }).update({ trial_ends_at: new Date(Date.now() + 2.5 * 864e5), last_reminder: null });
+      await crmLib.runReminders();
+      const n2 = mailer.sentLog.filter((m) => m.to === 'freebie@example.com' && /trial ends in 3 days/.test(m.text || '')).length;
+      assert.strictEqual(n2, 1, 'trial reminder sent');
+      await crmLib.runReminders();
+      assert.strictEqual(mailer.sentLog.filter((m) => m.to === 'freebie@example.com' && /trial ends in 3 days/.test(m.text || '')).length, 1, 'reminder sent once');
+      await db('users').where({ id: fu.id }).update({ trial_ends_at: null });
+
+      // free plan: one card, three links, no tap redirect option
+      rr = await fc.get('/cards/new');
+      assert.strictEqual(rr.location, '/upgrade', 'free plan has one card');
+      const fcard = await db('cards').where({ user_id: fu.id }).first();
+      const ed = await fc.get(`/cards/${fcard.id}/edit`);
+      assert(!/When someone scans or taps/.test(ed.text) && /Want more links/.test(ed.text), 'free editor: no redirect option, upgrade for links');
+      await fc.postMultipart(`/cards/${fcard.id}`, { full_name: 'Zainab Free', phone: '08035550000', template: 'classic', accent: '#0F1B2D', mode: 'review', mode_url: 'https://g.page/x', link_label: ['a', 'b', 'c', 'd'], link_url: ['a.com', 'b.com', 'c.com', 'd.com'] }, `/cards/${fcard.id}/edit`);
+      const fcard2 = await db('cards').where({ id: fcard.id }).first();
+      assert.strictEqual(JSON.parse(fcard2.links_json).length, 3, 'three links on free');
+      assert.strictEqual(fcard2.mode, 'profile', 'no redirect on free');
+      // NFC checkout: phone filled in, price updates without a reload, back button
+      co = await fc.get('/checkout/nfc?qty=2');
+      assert(/value="08035550000"/.test(co.text), 'phone prefilled from the card');
+      assert(!/formmethod="get"/.test(co.text) && /checkout\.js/.test(co.text), 'no reload to update the price');
+      assert(/data-back/.test(co.text), 'back button');
+
+      // enquiry: texted to the sales line, and can be answered from the Enquiries page
+      const v2 = new Client();
+      await v2.post('/enquiry', { product: 'HollaTap Teams', name: 'Bisi Enquirer', email: 'bisi@example.com', phone: '08036660000', message: 'Need 30 cards', back: 'for-teams' }, '/for-teams');
+      await new Promise((ok2) => setTimeout(ok2, 200));
+      assert(await db('crm_messages').where({ kind: 'alert', to: '2347033996992' }).first(), 'enquiry texted to 07033996992');
+      const eq = await admin.get('/admin/enquiries');
+      assert(/Bisi Enquirer/.test(eq.text) && /Reply/.test(eq.text), 'reply from Enquiries');
+      const ec = await db('crm_contacts').where({ email: 'bisi@example.com' }).first();
+      rr = await admin.post(`/admin/contacts/${ec.id}/message`, { channel: 'sms', body: 'Hi {first_name}, calling you now', back: 'enquiries' }, '/admin/enquiries');
+      assert.strictEqual(rr.location, '/admin/enquiries');
+      assert(await db('crm_messages').where({ contact_id: ec.id, channel: 'sms' }).first(), 'enquiry answered by SMS');
       config.crmFull = true;
-      ok('contacts are sign-ups only; marketing SMS and email moved to the Rhinowinks CRM');
+      ok('sign-ups only: reminders, birthdays with gifts, personal discounts, pipeline, enquiry alerts and replies, free-plan limits, NFC checkout');
     }
 
     console.log('\nAll smoke tests passed.');

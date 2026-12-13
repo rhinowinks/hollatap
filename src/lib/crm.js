@@ -30,9 +30,9 @@ function roleOf(user) {
   return ['owner', 'sales', 'support'].includes(user.staff_role) ? user.staff_role : null;
 }
 const CAN = {
-  owner: ['dashboard', 'contacts', 'pipeline', 'tasks', 'messages', 'bulk', 'occasions', 'money', 'nfc', 'affiliates', 'staff', 'reports', 'settings', 'demo', 'users', 'promos', 'enquiries', 'referrals'],
-  sales: ['dashboard', 'contacts', 'pipeline', 'tasks', 'messages', 'occasions', 'nfc', 'enquiries', 'referrals'],
-  support: ['dashboard', 'contacts', 'tasks', 'messages', 'nfc', 'referrals'],
+  owner: ['dashboard', 'contacts', 'pipeline', 'messages', 'bulk', 'occasions', 'money', 'nfc', 'affiliates', 'staff', 'reports', 'settings', 'demo', 'users', 'promos', 'enquiries', 'referrals'],
+  sales: ['dashboard', 'contacts', 'pipeline', 'messages', 'occasions', 'nfc', 'enquiries', 'referrals'],
+  support: ['dashboard', 'contacts', 'messages', 'nfc', 'referrals'],
 };
 const can = (user, what) => { const r = roleOf(user); return !!(r && CAN[r].includes(what)); };
 
@@ -45,18 +45,25 @@ async function upsertFromUser(u, conn = db) {
     if (existing) await conn('crm_contacts').where({ id: existing.id }).update({ user_id: u.id });
   }
   const paid = (u.plan === 'pro' || u.plan === 'team') && u.plan_expires_at && new Date(u.plan_expires_at) > new Date();
+  // Phone comes from the person's own card; consent follows their account setting.
+  const card = await conn('cards').where({ user_id: u.id }).orderBy('id').first();
+  const phone = card ? (card.phone || card.whatsapp || null) : null;
+  const ok = !!u.marketing_opt_in;
   if (existing) {
-    const patch = { email: u.email, updated_at: new Date() };
+    const patch = { email: u.email, updated_at: new Date(), email_ok: ok, sms_ok: ok };
     if (paid && existing.stage !== 'customer') patch.stage = 'customer';
-    if (u.marketing_opt_in && !existing.email_ok) patch.email_ok = true;
+    if (phone && phone !== existing.phone) patch.phone = phone;
+    if (u.name && existing.name === u.email.split('@')[0]) patch.name = u.name;
+    if (u.birthday !== undefined && (u.birthday || null) !== (existing.birthday || null)) patch.birthday = u.birthday || null;
+    if (card && card.company && !existing.company) patch.company = card.company;
     if (u.industry && !existing.industry) patch.industry = u.industry;
     await conn('crm_contacts').where({ id: existing.id }).update(patch);
     return existing.id;
   }
   const [row] = await conn('crm_contacts').insert({
     user_id: u.id, name: u.name || u.email.split('@')[0], email: u.email, industry: u.industry || null,
-    source: u.referred_by ? 'referral' : 'signup', stage: paid ? 'customer' : 'new',
-    email_ok: !!u.marketing_opt_in, sms_ok: false, is_demo: !!u.is_demo,
+    source: u.referred_by ? 'referral' : 'signup', stage: paid ? 'customer' : 'new', phone, birthday: u.birthday || null, company: (card && card.company) || null,
+    email_ok: ok, sms_ok: ok, is_demo: !!u.is_demo,
   }).returning('id');
   return typeof row === 'object' ? row.id : row;
 }
@@ -125,6 +132,8 @@ function planSubquery(plan) {
   if (plan === 'trial') q.where('trial_ends_at', '>', now).where((w) => w.whereNull('plan_expires_at').orWhere('plan_expires_at', '<', now));
   else if (plan === 'paid') q.whereIn('plan', ['pro', 'team']).where('plan_expires_at', '>', now);
   else if (plan === 'free') q.where((w) => w.where('plan', 'free').orWhere('plan_expires_at', '<', now)).where((w) => w.whereNull('trial_ends_at').orWhere('trial_ends_at', '<', now));
+  else if (plan === 'offer') q.where('offer_pct', '>', 0).where('offer_ends_at', '>', now);
+  else if (plan === 'lapsed') q.whereIn('plan', ['pro', 'team']).where('plan_expires_at', '<', now);
   else if (plan === 'founding') q.where({ founding_member: true });
   else if (plan === 'affiliate') q.where({ is_affiliate: true });
   return q;
@@ -133,22 +142,30 @@ const SEGMENT_KEYS = ['q', 'stage', 'source', 'industry', 'owner', 'tag', 'city'
 const segmentFrom = (src) => Object.fromEntries(SEGMENT_KEYS.filter((k) => src[k]).map((k) => [k, String(src[k]).slice(0, 80)]));
 
 // ---------- messages ----------
-function fill(text, c) {
+function offerText(offer) {
+  if (!offer || !offer.pct) return '';
+  const ends = new Date(offer.ends).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Africa/Lagos' });
+  return `${offer.label ? `${offer.label}: ` : ''}${offer.pct}% off HollaTap Pro until ${ends}. ${config.baseUrl.replace(/^https?:\/\//, '')}/upgrade`;
+}
+function fill(text, c, offer) {
   const first = String(c.name || '').trim().split(/\s+/)[0] || 'there';
-  return String(text || '')
+  let out = String(text || '');
+  if (offer && offer.pct && !/\{offer\}/.test(out)) out += '\n\n{offer}';
+  return out
+    .replace(/\{offer\}/g, offerText(offer)).replace(/\{offer_pct\}/g, offer ? `${offer.pct}%` : '')
     .replace(/\{first_name\}/g, first).replace(/\{name\}/g, c.name || '')
     .replace(/\{company\}/g, c.company || 'your company').replace(/\{year\}/g, String(new Date().getFullYear()));
 }
 const unsubToken = (id) => crypto.createHmac('sha256', config.sessionSecret).update(`unsub:${id}`).digest('hex').slice(0, 24);
 
-async function sendToContact(contact, { channel, subject, body, staffId, kind = 'manual', campaignId = null, marketing = false }) {
+async function sendToContact(contact, { channel, subject, body, staffId, kind = 'manual', campaignId = null, marketing = false, offer = null }) {
   const out = [];
   const isDemo = !!contact.is_demo;
   if (channel === 'sms' || channel === 'both') {
     if (marketing && !contact.sms_ok) out.push({ channel: 'sms', status: 'skipped' });
     else if (!contact.phone) out.push({ channel: 'sms', status: 'skipped' });
     else {
-      const text = fill(body, contact);
+      const text = fill(body, contact, offer);
       const r = isDemo ? { status: 'simulated', to: sms.intl(contact.phone) || contact.phone } : await sms.sendOne(contact.phone, text, marketing ? 'generic' : 'dnd');
       await db('crm_messages').insert({ channel: 'sms', to: r.to || contact.phone, contact_id: contact.id, campaign_id: campaignId, staff_id: staffId || null, body: text, kind, status: r.status, provider_ref: r.ref || null, error: r.error || null, is_demo: isDemo });
       out.push({ channel: 'sms', ...r });
@@ -158,7 +175,7 @@ async function sendToContact(contact, { channel, subject, body, staffId, kind = 
     if (marketing && !contact.email_ok) out.push({ channel: 'email', status: 'skipped' });
     else if (!contact.email) out.push({ channel: 'email', status: 'skipped' });
     else {
-      const text = fill(body, contact);
+      const text = fill(body, contact, offer);
       const subj = fill(subject || 'A message from HollaTap', contact);
       const unsub = marketing ? `<p style="font-size:12px;color:#5B6573;margin-top:24px">Don't want these emails? <a href="${config.baseUrl}/unsubscribe/${contact.id}/${unsubToken(contact.id)}">Unsubscribe</a>.</p>` : '';
       const html = text.split(/\n{2,}/).map((p) => `<p>${p.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\n/g, '<br>')}</p>`).join('') + unsub;
@@ -206,7 +223,7 @@ const DEFAULT_TEMPLATES = [
 ];
 async function seedDefaults() {
   if (!(await db('crm_occasions').first())) {
-    await db('crm_occasions').insert({ name: 'Birthday', is_birthday: true, channel: 'sms', body: 'Happy birthday, {first_name}! Wishing you a wonderful year ahead. From all of us at HollaTap.', auto: false, audience: 'all' });
+    await db('crm_occasions').insert({ name: 'Birthday', is_birthday: true, channel: 'both', subject: 'Happy birthday from HollaTap', body: 'Happy birthday, {first_name}! Wishing you a wonderful year ahead. From all of us at HollaTap.', auto: true, audience: 'all', offer_pct: 20, offer_days: 7 });
     for (const [date, name, body] of NATIONAL_DAYS) await db('crm_occasions').insert({ name, date, channel: 'sms', body, auto: false, audience: 'all' });
   }
   if (!(await db('crm_templates').first())) {
@@ -228,11 +245,13 @@ async function runOccasions(now = new Date()) {
     if (await getSetting(stampKey)) continue;
     await setSetting(stampKey, now.toISOString());
     const q = db('crm_contacts').where({ is_demo: false });
+    if (!config.crmFull) q.whereNotNull('user_id'); // HollaTap greets its own sign-ups; other lists live in the Rhinowinks CRM
     if (o.is_birthday) q.where({ birthday: mmdd });
     if (o.audience === 'customers') q.where({ stage: 'customer' });
     if (o.audience === 'leads') q.whereNot({ stage: 'customer' });
     for (const c of await q) {
-      const r = await sendToContact(c, { channel: o.channel, subject: o.subject || o.name, body: o.body, kind: o.is_birthday ? 'birthday' : 'occasion', marketing: true });
+      const offer = o.offer_pct ? await grantOffer(c.user_id, o.offer_pct, o.offer_days, o.is_birthday ? 'Birthday gift' : `${o.name} offer`) : null;
+      const r = await sendToContact(c, { channel: o.channel, subject: o.subject || o.name, body: o.body, kind: o.is_birthday ? 'birthday' : 'occasion', marketing: true, offer });
       sent += r.filter((x) => x.status === 'sent').length;
     }
     if (!o.is_birthday) await db('crm_occasions').where({ id: o.id }).update({ last_sent_year: year });
@@ -240,7 +259,88 @@ async function runOccasions(now = new Date()) {
   return sent;
 }
 
+// ---------- personal discounts for free and trial accounts ----------
+// Gives the account a discount on Pro/Teams for a few days. Paying customers get nothing (returns null),
+// and a bigger offer that is still running is kept.
+async function grantOffer(userId, pct, days = 7, label = 'Special offer') {
+  pct = Math.max(0, Math.min(50, parseInt(pct, 10) || 0));
+  if (!userId || !pct) return null;
+  const u = await db('users').where({ id: userId }).first();
+  if (!u) return null;
+  const now = new Date();
+  if ((u.plan === 'pro' || u.plan === 'team') && u.plan_expires_at && new Date(u.plan_expires_at) > now) return null;
+  if (u.team_id) { const t = await db('teams').where({ id: u.team_id }).first(); if (t && t.paid_until && new Date(t.paid_until) > now) return null; }
+  if (u.offer_pct >= pct && u.offer_ends_at && new Date(u.offer_ends_at) > now) return { pct: u.offer_pct, ends: new Date(u.offer_ends_at), label: u.offer_label };
+  const ends = new Date(now.getTime() + Math.max(1, Math.min(60, parseInt(days, 10) || 7)) * 864e5);
+  await db('users').where({ id: userId }).update({ offer_pct: pct, offer_ends_at: ends, offer_label: String(label).slice(0, 60) });
+  return { pct, ends, label };
+}
+const activeOffer = (u) => (u && u.offer_pct > 0 && u.offer_ends_at && new Date(u.offer_ends_at) > new Date() ? { pct: u.offer_pct, ends: new Date(u.offer_ends_at), label: u.offer_label } : null);
+
+// ---------- automatic reminders (service messages: no marketing consent needed) ----------
+const REMINDERS = [
+  ['trial3', 'Trial ends in 3 days', 'Your HollaTap Pro trial ends soon', 'Hi {first_name}, your HollaTap Pro trial ends in 3 days. Keep your extra cards, statistics and tap-card options: {link}'],
+  ['renew14', 'Plan renews in 14 days', 'Your HollaTap plan renews soon', 'Hi {first_name}, your HollaTap plan ends in 14 days. Renew to keep your cards, statistics and contacts: {link}'],
+  ['renew3', 'Plan ends in 3 days', 'Your HollaTap plan ends in 3 days', 'Hi {first_name}, your HollaTap plan ends in 3 days. Renew now so nothing changes on your card: {link}'],
+  ['lapsed', 'Plan has ended', 'Your HollaTap Pro has ended', 'Hi {first_name}, your HollaTap Pro has ended and your card is back on the free plan. Renew any time: {link}'],
+];
+async function runReminders(now = new Date()) {
+  if ((await getSetting('auto_reminders', 'on')) !== 'on') return 0;
+  const day = 864e5;
+  const between = (q, col, from, to) => q.where(col, '>', new Date(now.getTime() + from * day)).where(col, '<=', new Date(now.getTime() + to * day));
+  const groups = {
+    trial3: between(db('users'), 'trial_ends_at', 2, 3).where((w) => w.whereNull('plan_expires_at').orWhere('plan_expires_at', '<', now)),
+    renew14: between(db('users').whereIn('plan', ['pro', 'team']), 'plan_expires_at', 13, 14),
+    renew3: between(db('users').whereIn('plan', ['pro', 'team']), 'plan_expires_at', 2, 3),
+    lapsed: between(db('users').whereIn('plan', ['pro', 'team']), 'plan_expires_at', -1, 0),
+  };
+  let sent = 0;
+  for (const [key, , subject, body] of REMINDERS) {
+    const users = await groups[key].where({ is_demo: false }).limit(2000);
+    for (const u of users) {
+      const stamp = `${key}:${String(key.startsWith('trial') ? u.trial_ends_at && new Date(u.trial_ends_at).toISOString() : u.plan_expires_at && new Date(u.plan_expires_at).toISOString()).slice(0, 10)}`;
+      if (u.last_reminder === stamp) continue;
+      await db('users').where({ id: u.id }).update({ last_reminder: stamp });
+      const cid = await upsertFromUser(u);
+      const c = await db('crm_contacts').where({ id: cid }).first();
+      const text = body.replace('{link}', `${config.baseUrl.replace(/^https?:\/\//, '')}/upgrade`);
+      const r = await sendToContact(c, { channel: 'both', subject, body: text, kind: 'auto' });
+      sent += r.filter((x) => x.status === 'sent').length;
+    }
+  }
+  return sent;
+}
+
+// ---------- sign-up pipeline: every account sits in exactly one column ----------
+function stageFilter(stage, now = new Date()) {
+  const week = new Date(now.getTime() - 7 * 864e5);
+  const paid = (w) => w.whereIn('users.plan', ['pro', 'team']).where('users.plan_expires_at', '>', now);
+  const offer = (w) => w.where('users.offer_pct', '>', 0).where('users.offer_ends_at', '>', now);
+  const trial = (w) => w.where('users.trial_ends_at', '>', now);
+  return (q) => {
+    if (stage === 'paid') return q.where(paid);
+    q.whereNot(paid);
+    if (stage === 'offer') return q.where(offer);
+    q.whereNot(offer);
+    if (stage === 'new') return q.where('users.created_at', '>=', week);
+    q.where('users.created_at', '<', week);
+    if (stage === 'trial') return q.where(trial);
+    q.where((w) => w.whereNull('users.trial_ends_at').orWhere('users.trial_ends_at', '<=', now));
+    if (stage === 'lapsed') return q.whereIn('users.plan', ['pro', 'team']);
+    return q.whereNotIn('users.plan', ['pro', 'team']); // free
+  };
+}
+const SIGNUP_STAGES = [
+  ['new', 'New sign-ups', 'Joined in the last 7 days'],
+  ['trial', 'On Pro trial', 'Trying Pro for free'],
+  ['free', 'Free plan', 'Using the free card'],
+  ['offer', 'Discount offered', 'Has a personal discount running'],
+  ['lapsed', 'Pro ended', 'Paid before, not renewed'],
+  ['paid', 'Paying', 'Pro or Teams'],
+];
+
 module.exports = {
+  grantOffer, activeOffer, offerText, runReminders, REMINDERS, stageFilter, SIGNUP_STAGES,
   CONTACT_STAGES, DEAL_STAGES, PRODUCTS, SOURCES, ACTIVITY_TYPES, LOST_REASONS, label,
   roleOf, can, CAN, upsertFromUser, upsertFromEnquiry, syncAll, log, applySegment, planSubquery, segmentFrom, SEGMENT_KEYS,
   fill, unsubToken, sendToContact, getSetting, setSetting, seedDefaults, runOccasions,

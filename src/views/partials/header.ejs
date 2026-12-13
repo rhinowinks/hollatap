@@ -5,12 +5,14 @@
     <nav class="nav" aria-label="Main">
       <% if (user) { %>
         <a href="/dashboard">My cards</a>
+        <a href="/checkout/nfc">Tap card</a>
         <a href="/teams">Teams</a>
         <a href="/account">Account</a>
         <% if (isAdmin) { %><a href="/admin">Team Portal</a><% } %>
         <form method="post" action="/logout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn small" type="submit">Sign out</button></form>
       <% } else { %>
         <a href="/for-teams">For companies</a>
+        <a href="/#nfc">Tap card</a>
         <a class="nav-opt" href="/upgrade">Pricing</a>
         <a class="nav-opt" href="/blog">Blog</a>
         <a class="nav-opt" href="<%= config.demoBookingUrl %>" target="_blank" rel="noopener">Book a demo</a>
@@ -28,6 +30,7 @@
         <div class="mnav-menu">
           <% if (user) { %>
             <a href="/dashboard">My cards</a>
+            <a href="/checkout/nfc">Order a tap card</a>
             <a href="/teams">Teams</a>
             <a href="/account">Account</a>
             <% if (isAdmin) { %><a href="/admin">Team Portal</a><% } %>
@@ -35,6 +38,7 @@
           <% } else { %>
             <a class="mnav-login" href="/login">Log in</a>
             <a href="/for-teams">For companies</a>
+            <a href="/#nfc">NFC tap card</a>
             <a href="/upgrade">Pricing</a>
             <a href="/blog">Blog</a>
             <a href="/instant">Instant Card</a>
@@ -48,4 +52,5 @@
   </div>
 </header>
 <main>
+<% if (user && !['/dashboard', '/'].includes(path) && !path.startsWith('/blog')) { %><div class="wrap backbar"><a href="/dashboard" class="backlink" data-back>&larr; Back</a></div><script src="/js/back.js?v=<%= v %>" defer></script><% } %>
 <% if (flash) { %><div class="wrap"><div class="flash <%= flash.type %>" role="status"><%= flash.text %></div></div><% } %>

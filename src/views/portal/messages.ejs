@@ -1,19 +1,22 @@
 <%- include('_top') %><%- include('_head') %>
-<% if (!smsEnabled) { %><div class="flash warn">SMS is in test mode: add TERMII_API_KEY and TERMII_SENDER_ID on Render to send real SMS. Until then, SMS are recorded but not sent.</div><% } %>
+<div class="panel" style="display:flex;gap:18px;flex-wrap:wrap;align-items:center"><b>Connections</b>
+  <span class="badge b-<%= mailEnabled ? 'sent' : 'failed' %>">Email <%= mailEnabled ? 'connected (Zoho)' : 'not set up' %></span>
+  <span class="badge b-<%= smsEnabled ? 'sent' : 'failed' %>">SMS <%= smsEnabled ? 'connected (Termii)' : 'test mode: add TERMII_API_KEY on Render' %></span>
+  <span class="small muted">Only HollaTap sign-ups are messaged from here.</span></div>
 <div class="side">
   <div>
     <div class="panel">
       <h2>1. Choose who gets it</h2>
       <form method="get" action="/admin/messages" class="pform row">
         <div class="pf"><label for="m-st">Stage</label><select id="m-st" name="stage"><option value="">Any</option><% C.CONTACT_STAGES.forEach(([k, l]) => { %><option value="<%= k %>" <%= seg.stage === k ? 'selected' : '' %>><%= l %></option><% }) %></select></div>
-        <div class="pf"><label for="m-pl">Plan</label><select id="m-pl" name="plan"><option value="">Any</option><% [['paid','Paying'],['trial','On trial'],['free','Free'],['founding','Founding member'],['affiliate','Affiliate']].forEach(([k,l]) => { %><option value="<%= k %>" <%= seg.plan === k ? 'selected' : '' %>><%= l %></option><% }) %></select></div>
+        <div class="pf"><label for="m-pl">Plan</label><select id="m-pl" name="plan"><option value="">Any</option><% [['free','Free'],['trial','On trial'],['offer','Discount offered'],['lapsed','Pro ended'],['paid','Paying'],['founding','Founding member'],['affiliate','Affiliate']].forEach(([k,l]) => { %><option value="<%= k %>" <%= seg.plan === k ? 'selected' : '' %>><%= l %></option><% }) %></select></div>
         <div class="pf"><label for="m-in">Industry</label><select id="m-in" name="industry"><option value="">Any</option><% industries.forEach(i => { %><option <%= seg.industry === i ? 'selected' : '' %>><%= i %></option><% }) %></select></div>
-        <div class="pf"><label for="m-so">Source</label><select id="m-so" name="source"><option value="">Any</option><% C.SOURCES.forEach(([k, l]) => { %><option value="<%= k %>" <%= seg.source === k ? 'selected' : '' %>><%= l %></option><% }) %></select></div>
+        <% if (crmFull) { %><div class="pf"><label for="m-so">Source</label><select id="m-so" name="source"><option value="">Any</option><% C.SOURCES.forEach(([k, l]) => { %><option value="<%= k %>" <%= seg.source === k ? 'selected' : '' %>><%= l %></option><% }) %></select></div><% } %>
         <div class="pf"><label for="m-tg">Tag</label><input id="m-tg" name="tag" value="<%= seg.tag || '' %>"></div>
         <div class="pf"><label for="m-ci">City</label><input id="m-ci" name="city" value="<%= seg.city || '' %>"></div>
         <div><button class="pbtn" type="submit">Count people</button></div>
       </form>
-      <% if (audience !== null) { %><p style="margin:14px 0 0"><b><%= audience.toLocaleString() %></b> people in this list. <b><%= reach.sms %></b> can get SMS and <b><%= reach.email %></b> can get email (they agreed and have a number or address).</p><% } else { %><p class="muted small" style="margin:14px 0 0">Pick filters above, or tick "everyone" below to message everyone who agreed.</p><% } %>
+      <% if (audience !== null) { %><p style="margin:14px 0 0"><b><%= audience.toLocaleString() %></b> sign-ups in this list. Reminders reach <b><%= reach.sms %></b> by SMS and <b><%= reach.email %></b> by email. Promotions reach <b><%= reach.smsOk %></b> by SMS and <b><%= reach.emailOk %></b> by email (only people who agreed to offers).</p><% } else { %><p class="muted small" style="margin:14px 0 0">Pick filters above, or tick "everyone" below to message everyone who agreed.</p><% } %>
     </div>
 
     <% if (perms.includes('bulk')) { %>
@@ -26,9 +29,14 @@
           <div class="pf"><label for="c-ch">Send by</label><select id="c-ch" name="channel" data-channel-switch><option value="sms">SMS</option><option value="email">Email</option><option value="both">SMS and email</option></select></div>
           <div class="pf"><label for="c-tpl">Template</label><select id="c-tpl" data-template="c-body" data-subject="c-subj"><option value="">Write my own</option><% templates.forEach(t => { %><option value="<%= t.id %>" data-body="<%= t.body %>" data-subject="<%= t.subject || '' %>"><%= t.name %></option><% }) %></select></div>
         </div>
+        <div class="pform row">
+          <div class="pf"><label for="c-pu">What is it?</label><select id="c-pu" name="purpose"><option value="promo">Promotion or greeting (only people who agreed)</option><option value="service">Reminder or payment notice (everyone in the list)</option></select></div>
+          <div class="pf"><label for="c-of">Add a personal discount</label><select id="c-of" name="offer_pct"><option value="0">No discount</option><% [10, 15, 20, 25, 30].forEach(p => { %><option value="<%= p %>"><%= p %>% off Pro</option><% }) %></select></div>
+          <div class="pf"><label for="c-od">Discount lasts</label><select id="c-od" name="offer_days"><% [3, 7, 14, 30].forEach(d => { %><option value="<%= d %>" <%= d === 7 ? 'selected' : '' %>><%= d %> days</option><% }) %></select></div>
+        </div>
         <div class="pf" data-for="email both"><label for="c-subj">Email subject</label><input id="c-subj" name="subject" maxlength="200"></div>
-        <div class="pf"><label for="c-body">Message</label><textarea id="c-body" name="body" required data-sms-count="c-count" placeholder="Hi {first_name}, …"></textarea><span class="hint" id="c-count"></span><span class="hint">Only people who agreed to messages get it. Emails include an unsubscribe link.</span></div>
-        <% if (!Object.keys(seg).length) { %><label class="pcheck"><input type="checkbox" name="everyone" value="yes"> Send to everyone who agreed to messages</label><% } %>
+        <div class="pf"><label for="c-body">Message</label><textarea id="c-body" name="body" required data-sms-count="c-count" placeholder="Hi {first_name}, …"></textarea><span class="hint" id="c-count"></span><span class="hint">Use {first_name}, {company} and {offer}. With a discount, each free or trial account gets its own offer and the {offer} line (added at the end if you leave it out). Paying customers are not given a discount. Promotional emails include an unsubscribe link.</span></div>
+        <% if (!Object.keys(seg).length) { %><label class="pcheck"><input type="checkbox" name="everyone" value="yes"> Send to all sign-ups in the list</label><% } %>
         <div><button class="pbtn primary" type="submit">Send now</button></div>
       </form>
     </div>

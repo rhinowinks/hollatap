@@ -1,17 +1,16 @@
 <%- include('_top') %>
 <div class="phead">
   <div><p class="crumb">HollaTap · Team Portal</p><h1>Dashboard</h1><p><%= intro %></p></div>
-  <div class="pactions"><a class="pbtn" href="/admin/tasks">My tasks</a><a class="pbtn primary" href="/admin/contacts/new">Add a contact</a></div>
+  <div class="pactions"><a class="pbtn" href="/admin/enquiries">Enquiries</a><a class="pbtn primary" href="/admin/pipeline">Sign-up pipeline</a></div>
 </div>
 <% if (demoCount) { %><div class="flash warn">Demo data is loaded (<%= demoCount %> demo contacts). Clear it in Settings before launch.</div><% } %>
 
 <div class="panel">
   <div class="panel-head"><h2>Quick actions</h2><a href="/admin/menu" class="small">Main menu</a></div>
   <div class="qa">
-    <a href="/admin/contacts?stage=new"><%- include('_icon', { name: 'filter' }) %>Work new leads</a>
-    <% if (crmFull) { %><a href="/admin/messages"><%- include('_icon', { name: 'send' }) %>New SMS or email</a><% } %>
-    <a href="/admin/contacts/new"><%- include('_icon', { name: 'plus' }) %>Add a contact</a>
-    <% if (perms.includes('pipeline')) { %><a href="/admin/pipeline"><%- include('_icon', { name: 'board' }) %>Deals pipeline</a><% } %>
+    <% if (perms.includes('enquiries')) { %><a href="/admin/enquiries"><%- include('_icon', { name: 'filter' }) %>Answer enquiries</a><% } %>
+    <a href="/admin/messages"><%- include('_icon', { name: 'send' }) %>New SMS or email</a>
+    <% if (perms.includes('pipeline')) { %><a href="/admin/pipeline"><%- include('_icon', { name: 'board' }) %>Sign-up pipeline</a><% } %>
     <% if (perms.includes('money')) { %><a href="/admin/renewals"><%- include('_icon', { name: 'refresh' }) %>Renewals &amp; trials</a><% } %>
     <a href="/admin/nfc"><%- include('_icon', { name: 'card' }) %>NFC card orders</a>
     <% if (perms.includes('occasions')) { %><a href="/admin/occasions"><%- include('_icon', { name: 'cake' }) %>Birthdays</a><% } %>
@@ -51,17 +50,14 @@
 
 <div class="grid2">
   <div class="panel">
-    <div class="panel-head"><h2>Today</h2><a class="small" href="/admin/tasks">All tasks</a></div>
+    <div class="panel-head"><h2>Newest sign-ups</h2><a class="small" href="/admin/pipeline">Sign-up pipeline</a></div>
     <ul class="today">
-      <% if (!today.tasks.length) { %><li class="empty">No tasks due today.</li><% } %>
-      <% today.tasks.forEach(t => { const late = t.due_at && new Date(t.due_at) < new Date(); %>
-        <li><span><%= t.title %><% if (t.contact_name) { %> · <a href="/admin/contacts/<%= t.contact_id %>"><%= t.contact_name %></a><% } %></span>
-        <span class="small" style="color:<%= late ? 'var(--bad)' : 'var(--muted)' %>"><%= t.due_at ? new Date(t.due_at).toLocaleString('en-GB', { timeZone: 'Africa/Lagos', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '' %></span></li>
-      <% }) %>
+      <% if (!today.signups.length) { %><li class="empty">No sign-ups yet.</li><% } %>
+      <% today.signups.forEach(c => { %><li><a href="/admin/contacts/<%= c.id %>"><%= c.name %></a><span class="small muted"><%= new Date(c.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) %></span></li><% }) %>
     </ul>
   </div>
   <div class="panel">
-    <div class="panel-head"><h2>New leads to contact</h2><a class="small" href="/admin/contacts?stage=new">See all</a></div>
+    <div class="panel-head"><h2>Enquiries to answer</h2><a class="small" href="/admin/enquiries">See all</a></div>
     <ul class="today">
       <% if (!today.leads.length) { %><li class="empty">Every lead has been contacted.</li><% } %>
       <% today.leads.forEach(c => { %><li><a href="/admin/contacts/<%= c.id %>"><%= c.name %><%= c.company ? ', ' + c.company : '' %></a><span class="badge"><%= C.label(C.SOURCES, c.source) %></span></li><% }) %>

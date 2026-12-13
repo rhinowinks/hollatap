@@ -1,27 +1,32 @@
 <%- include('_top') %><%- include('_head') %>
-<form method="get" class="panel" style="display:flex;gap:10px;flex-wrap:wrap;align-items:end">
-  <div class="pf"><label for="pp">Product</label><select id="pp" name="product" class="pinput"><option value="">All products</option><% C.PRODUCTS.forEach(p => { %><option <%= product === p ? 'selected' : '' %>><%= p %></option><% }) %></select></div>
-  <div class="pf"><label for="pw2">Owner</label><select id="pw2" name="who" class="pinput"><option value="">Whole team</option><% staff.forEach(s => { %><option value="<%= s.id %>" <%= String(who) === String(s.id) ? 'selected' : '' %>><%= s.name || s.email %></option><% }) %></select></div>
-  <button class="pbtn" type="submit">Show</button>
-</form>
 <div class="board">
-  <% C.DEAL_STAGES.forEach(([k, l]) => { const list = deals.filter(d => d.stage === k); const tot = list.reduce((a, d) => a + d.value_naira, 0); %>
-  <section class="col" data-stage="<%= k %>" aria-label="<%= l %>">
-    <h3><span><%= l %></span><span class="muted"><%= list.length %></span></h3>
-    <p class="sum"><%= naira(tot) %></p>
-    <% list.forEach(d => { %>
-      <article class="dcard" draggable="true" data-stage="<%= d.stage %>">
-        <b><a href="/admin/contacts/<%= d.contact_id %>"><%= d.contact_company || d.contact_name %></a></b>
-        <span class="muted"><%= d.product %><%= d.owner_email ? ' · ' + (d.owner_name || d.owner_email.split('@')[0]) : '' %></span>
-        <div class="val"><%= naira(d.value_naira) %></div>
-        <% if (d.expected_month && !['won','lost'].includes(d.stage)) { %><span class="muted">Expected <%= new Date(d.expected_month + '-01').toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) %></span><% } %>
-        <% if (d.lost_reason) { %><span class="muted">Lost: <%= d.lost_reason %></span><% } %>
-        <form method="post" action="/admin/deals/<%= d.id %>"><input type="hidden" name="_csrf" value="<%= csrf %>">
-          <select name="stage" aria-label="Move <%= d.title %> to"><% C.DEAL_STAGES.forEach(([k2, l2]) => { %><option value="<%= k2 %>" <%= d.stage === k2 ? 'selected' : '' %>><%= l2 %></option><% }) %></select>
-        </form>
-      </article>
+  <% cols.forEach(col => { %>
+  <section class="col" aria-label="<%= col.label %>">
+    <h3><span><%= col.label %></span><span class="muted"><%= col.total.toLocaleString() %></span></h3>
+    <p class="sum"><%= col.hint %></p>
+    <% if (!col.people.length) { %><p class="empty small">Nobody here yet.</p><% } %>
+    <% col.people.forEach(u => { %>
+    <article class="dcard" style="cursor:default">
+      <a href="<%= u.contact_id ? '/admin/contacts/' + u.contact_id : '#' %>"><b><%= u.name || u.email.split('@')[0] %></b></a>
+      <div class="small muted" style="overflow-wrap:anywhere"><%= u.email %></div>
+      <div class="small muted">
+        <% if (col.key === 'trial') { %>Trial ends <%= new Date(u.trial_ends_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) %>
+        <% } else if (col.key === 'offer') { %><%= u.offer_pct %>% off until <%= new Date(u.offer_ends_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) %>
+        <% } else if (col.key === 'paid') { %>Paid until <%= new Date(u.plan_expires_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) %>
+        <% } else if (col.key === 'lapsed') { %>Ended <%= new Date(u.plan_expires_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) %>
+        <% } else { %>Joined <%= new Date(u.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) %><%= u.signup_source ? ' from ' + u.signup_source : '' %><% } %>
+      </div>
+      <% if (['new', 'trial', 'free', 'lapsed'].includes(col.key) && u.contact_id && perms.includes('messages')) { %>
+      <form method="post" action="/admin/contacts/<%= u.contact_id %>/offer" style="margin-top:8px" data-confirm="Give <%= (u.name || u.email).replace(/"/g, '') %> 20% off Pro for 7 days and tell them by SMS and email?">
+        <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="pct" value="20"><input type="hidden" name="days" value="7"><input type="hidden" name="channel" value="both">
+        <button class="pbtn sm" type="submit">Offer 20% off</button>
+      </form>
+      <% } %>
+    </article>
     <% }) %>
+    <% if (col.total > col.people.length) { %><a class="small" href="/admin/contacts?<%= col.key === 'new' ? 'since=7' : 'plan=' + col.key %>">See all <%= col.total.toLocaleString() %></a><% } %>
   </section>
   <% }) %>
 </div>
+<p class="small muted" style="margin-top:14px">Teams accounts are on the Teams and Renewals pages. Give a different discount from a person's contact page.</p>
 <%- include('_bottom') %>

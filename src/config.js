@@ -8,9 +8,11 @@ const config = {
   baseUrl: env('BASE_URL', 'http://localhost:3000').replace(/\/$/, ''),
   brand: env('BRAND_NAME', 'HollaTap'),
   company: env('COMPANY_NAME', 'Rhinowinks LLC'),
+  // Every new enquiry is texted here so someone can reply within minutes.
+  enquiryAlertPhone: env('ENQUIRY_ALERT_PHONE', '07033996992'),
   supportEmail: env('SUPPORT_EMAIL', 'global@hollatap.com'),
-  // Marketing SMS/email, birthday greetings, lead import and manual contacts run from the Rhinowinks CRM.
-  // Set CRM_FULL=on to turn them back on inside HollaTap.
+  // HollaTap messages its own sign-ups (reminders, greetings, offers). Lead import, manual contacts and
+  // marketing to people who have not signed up run from the Rhinowinks CRM. CRM_FULL=on brings those back here.
   crmFull: env('CRM_FULL', 'off') === 'on',
   adminEmails: env('ADMIN_EMAILS', 'global@hollatap.com').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean),
   whatsappNumber: env('WHATSAPP_NUMBER', '2349047363235'), // wa.me format, no +
@@ -68,7 +70,7 @@ config.pricing = {
 };
 
 config.limits = {
-  free: { cards: 2, links: 5, leadsPerMonth: 10 },
+  free: { cards: 1, links: 3, leadsPerMonth: 10 },
   pro: { cards: 5, links: 50, leadsPerMonth: 100000 },
   team: { cards: 5, links: 50, leadsPerMonth: 100000 },
 };

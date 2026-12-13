@@ -24,7 +24,7 @@ function posts() {
       lead: 'Popl, Blinq and HiHello are popular digital business card apps worldwide. For professionals and companies in Nigeria, the questions are simple: can I pay in Naira, can I get a physical tap card delivered quickly, and who do I call when I need help? Here is a fair comparison, with prices as listed on each company\'s site in December 2026.',
       body: [
         ['What to look for', 'A good digital business card app should let people save your contact with one tap, work on iPhone and Android without an app on their side, give you a QR code and a link to share on WhatsApp, and collect the details of people you meet. For companies, you also need one dashboard, a locked brand design and a way to switch off cards when staff leave.'],
-        ['HollaTap: built for Nigeria', `HollaTap is made in Lagos by Rhinowinks LLC. The free plan gives you 2 cards with a QR code and link. Pro is ${naira(P.proFounding)} a year at the founding price, and NFC tap cards are ${naira(P.nfcCard)}, delivered in Lagos in 2 to 3 working days. Teams is ${naira(P.teamSeat)} per staff a year, or ${naira(P.teamSeat50)} from 50 staff. You pay in Naira through Paystack by card, bank transfer or USSD, and support is on WhatsApp.`],
+        ['HollaTap: built for Nigeria', `HollaTap is made in Lagos by Rhinowinks LLC. The free plan gives you a card with a QR code and link. Pro is ${naira(P.proFounding)} a year at the founding price, and NFC tap cards are ${naira(P.nfcCard)}, delivered in Lagos in 2 to 3 working days. Teams is ${naira(P.teamSeat)} per staff a year, or ${naira(P.teamSeat50)} from 50 staff. You pay in Naira through Paystack by card, bank transfer or USSD, and support is on WhatsApp.`],
         ['Popl', 'Popl is a well-known US platform with strong event and CRM features. It has a free plan; Pro is listed at $7.99 a month and Pro+ at $14.99 a month, and Teams is priced per member, with a minimum of 5 members. Prices are in US dollars, so you need a card that works for dollar payments, and the cost moves with the exchange rate.'],
         ['Blinq', 'Blinq is a polished app from Australia with good design tools and team management. It has a free plan; Premium is listed at $9.99 a month, and Business is charged per card per month with a minimum of 5 cards. Like Popl, it bills in dollars.'],
         ['HiHello', 'HiHello is a US app with a generous free plan, email signatures and a card scanner. Professional is listed at about $8 a month (less when billed yearly), and Business is priced per user. It also bills in dollars.'],
@@ -32,7 +32,7 @@ function posts() {
       ],
       faq: [
         ['Which digital business card app accepts Naira?', `HollaTap charges in Naira through Paystack. Pro is ${naira(P.proFounding)} a year at the founding price, and NFC cards are ${naira(P.nfcCard)}.`],
-        ['Is there a free digital business card app in Nigeria?', 'Yes. HollaTap, Popl, Blinq and HiHello all have free plans. HollaTap\'s free plan includes 2 cards with a QR code and link.'],
+        ['Is there a free digital business card app in Nigeria?', 'Yes. HollaTap, Popl, Blinq and HiHello all have free plans. HollaTap\'s free plan includes a card with a QR code and link.'],
         ['Are these prices final?', 'International prices are as listed on each company\'s website in December 2026 and can change. Check their sites before you buy.'],
       ],
     },
@@ -49,7 +49,7 @@ function posts() {
         ['Why reviews matter so much', 'Google reviews decide who shows up first on Maps and who gets the visit. A business with 300 recent reviews looks safer than one with 12, even if the food or the haircut is just as good. More reviews also give you more words that match what people search, such as "best suya in Lekki" or "braids in Yaba".'],
         ['Ask at the right moment', 'The best time to ask for a review is when the customer is happiest: when the plate is cleared, the haircut is done or the order is handed over. A card on the table or at the counter that says "Tap to review us" turns that moment into a review in under a minute.'],
         ['How the tap works', 'Link a HollaTap card to your Google review page. The customer taps the card with their phone, the review page opens and they tap the stars. Phones without NFC scan the QR code on the back instead. No app is needed.'],
-        ['One card for the menu, another for reviews', 'The free plan gives you 2 cards, so you can point one to your menu and one to your Google review link. Change the menu or prices and every table card updates at once, with nothing to reprint.'],
+        ['One card for the menu, another for reviews', 'HollaTap Pro gives you up to 5 cards, so you can point one to your menu and one to your Google review link. Change the menu or prices and every table card updates at once, with nothing to reprint.'],
         ['Orders and bookings on WhatsApp', 'Add your WhatsApp and booking link so customers can order again or book their next appointment before they leave. Their phone saves your number with your business name, so you are easy to find next time.'],
         ['Keep it honest', 'Ask every customer, not only the happiest ones, and never pay for reviews or offer rewards for five stars. Google can remove reviews that break its rules. Real, steady reviews from real customers are what lift you on Maps.'],
       ],
@@ -264,7 +264,7 @@ function posts() {
       ],
       faq: [
         ['How much do business cards cost in Lagos?', `Typically about ${naira(PAPER_PACK)} for a pack of 100, roughly ${naira(perCard)} per card, depending on paper and finish.`],
-        ['Is a digital business card really free?', 'Yes. The HollaTap free plan includes 2 cards with a link and QR code. You only pay for extras or a physical NFC card.'],
+        ['Is a digital business card really free?', 'Yes. The HollaTap free plan includes a card with a link and QR code. You only pay for extras or a physical NFC card.'],
       ],
     },
     {
@@ -296,7 +296,7 @@ function posts() {
       keywords: 'free business card Nigeria, small business owner Lagos, WhatsApp business card, SME marketing Nigeria, free digital business card',
       lead: 'For a small business, margins are thin. Money spent on printing is money not spent on stock, staff or data for your WhatsApp business. A free digital business card does the same job, for nothing, and does it better.',
       body: [
-        ['Free means free', 'The HollaTap free plan gives you 2 cards with your logo, photo, phone, WhatsApp, address, social links and a QR code. No card details needed to sign up.'],
+        ['Free means free', 'The HollaTap free plan gives you a card with your logo, photo, phone, WhatsApp, address, social links and a QR code. No card details needed to sign up.'],
         ['Share it where your customers already are', 'Put your card link in your WhatsApp status, your Instagram bio and your Google Business profile. Customers tap it and save your number with your business name and logo, so you are easy to find when they need you again.'],
         ['Look bigger than you are', 'A neat, branded card with your catalogue, location map and payment details tells customers you are serious. It is the professional touch big companies pay agencies for.'],
         ['Get paid and get reviews', 'Add your bank details, payment link or Google review link to your card. Happy customers can pay or review you from the same page.'],

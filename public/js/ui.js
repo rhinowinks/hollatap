@@ -24,3 +24,4 @@ document.querySelectorAll('[data-copy-target]').forEach((btn) => {
     } catch { btn.textContent = 'Select and copy manually'; }
   });
 });
+

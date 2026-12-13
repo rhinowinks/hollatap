@@ -69,6 +69,7 @@ router.get('/dashboard', requireUser, async (req, res) => {
   ];
   res.render('dashboard', {
     steps,
+    offer: require('../lib/crm').activeOffer(req.user),
     title: 'Your cards',
     plan,
     limits: limitsFor(plan),
@@ -90,7 +91,7 @@ router.get('/cards/new', requireUser, async (req, res) => {
   const limits = limitsFor(plan);
   const count = (await db('cards').where({ user_id: req.user.id }).count({ n: '*' }).first()).n;
   if (Number(count) >= limits.cards && !req.user.team_id) {
-    req.session.flash = { type: 'warn', text: `Your plan allows ${limits.cards} card${limits.cards > 1 ? 's' : ''}. Upgrade to Pro for up to 5.` };
+    req.session.flash = { type: 'warn', text: plan === 'free' ? 'The free plan has one card. For more cards, upgrade to Pro (up to 5 cards) or set up a Teams account for your staff.' : `Your plan allows ${limits.cards} cards.` };
     return res.redirect('/upgrade');
   }
   res.render('card-edit', { title: 'Create your card', card: { template: 'classic', accent: '#0F1B2D', mode: 'profile', links_json: '[]' }, isNew: true, plan, limits, TEMPLATES, MODES, error: null });
@@ -100,7 +101,10 @@ router.post('/cards', requireUser, upload.single('logo'), csrf.after, async (req
   const plan = await effectivePlan(req.user);
   const limits = limitsFor(plan);
   const count = Number((await db('cards').where({ user_id: req.user.id }).count({ n: '*' }).first()).n);
-  if (count >= limits.cards && !req.user.team_id) return res.redirect('/upgrade');
+  if (count >= limits.cards && !req.user.team_id) {
+    req.session.flash = { type: 'warn', text: 'The free plan has one card. For more cards, upgrade to Pro (up to 5 cards) or set up a Teams account for your staff.' };
+    return res.redirect('/upgrade');
+  }
   const fields = cardFieldsFrom(req.body, limits);
   if (!fields.full_name) {
     return res.status(400).render('card-edit', { title: 'Create your card', card: { ...fields }, isNew: true, plan, limits, TEMPLATES, MODES, error: 'Enter your name.' });
@@ -129,6 +133,7 @@ router.post('/cards', requireUser, upload.single('logo'), csrf.after, async (req
   const id = typeof row === 'object' ? row.id : row;
   if (!req.user.name) await db('users').where({ id: req.user.id }).update({ name: fields.full_name });
   metrics.track('create', { id, user_id: req.user.id });
+  require('../lib/crm').upsertFromUser(await db('users').where({ id: req.user.id }).first()).catch(() => {});
   res.redirect(`/dashboard?created=${id}`);
 });
 
@@ -186,6 +191,7 @@ router.post('/cards/:id', requireUser, upload.single('logo'), csrf.after, async 
   fields.updated_at = new Date();
   await db('cards').where({ id: card.id }).update(fields);
   metrics.track('update', card);
+  require('../lib/crm').upsertFromUser(req.user).catch(() => {});
   req.session.flash = { type: 'success', text: 'Card saved.' };
   res.redirect('/dashboard');
 });
@@ -306,8 +312,10 @@ router.post('/account', requireUser, async (req, res) => {
     name: clean(req.body.name, 120),
     industry: INDUSTRIES.includes(req.body.industry) ? req.body.industry : null,
     marketing_opt_in: req.body.marketing_opt_in === 'on',
+    birthday: (() => { const m = parseInt(req.body.bmonth, 10); const d = parseInt(req.body.bday, 10); return m >= 1 && m <= 12 && d >= 1 && d <= 31 ? `${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}` : null; })(),
     updated_at: new Date(),
   });
+  await require('../lib/crm').upsertFromUser(await db('users').where({ id: req.user.id }).first()).catch(() => {});
   req.session.flash = { type: 'success', text: 'Account updated.' };
   res.redirect('/account');
 });
