@@ -24,8 +24,7 @@ router.use('/admin', (req, res, next) => {
     return res.redirect('/admin/login');
   }
   res.locals.role = role;
-  res.locals.perms = role === 'owner' ? ['dashboard', 'contacts', 'pipeline', 'tasks', 'messages', 'bulk', 'occasions', 'money', 'nfc', 'affiliates', 'staff', 'reports', 'settings', 'demo', 'users', 'promos', 'enquiries']
-    : role === 'sales' ? ['dashboard', 'contacts', 'pipeline', 'tasks', 'messages', 'occasions', 'nfc', 'enquiries'] : ['dashboard', 'contacts', 'tasks', 'messages', 'nfc'];
+  res.locals.perms = crm.CAN[role] || [];
   res.locals.C = crm;
   res.locals.naira = naira;
   res.locals.nairaShort = (v) => (Math.abs(v) >= 1e6 ? `₦${(v / 1e6).toFixed(v >= 1e7 ? 1 : 2).replace(/\.0+$/, '')}m` : naira(v));
@@ -701,46 +700,77 @@ router.get('/admin/metrics.csv', need('reports'), async (req, res) => {
 });
 
 // ---------- staff ----------
-// Make staff affiliates and email each their personal link (owners only; the owner chooses who).
+// Email staff their personal referral links. Sign-ups and sales through a staff link are tracked as KPIs
+// (Referrals page); staff links earn no automatic commission or credit.
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-function affiliateEmail(u) {
-  const P = config.pricing;
-  const link = `${config.baseUrl}/?ref=${u.ref_code}`;
+const refLink = (u) => `${config.baseUrl}/?ref=${u.ref_code}`;
+function staffLinkEmail(u) {
+  const link = refLink(u);
   const first = String(u.name || '').trim().split(/\s+/)[0] || 'there';
-  const naira = (n) => '₦' + Number(n).toLocaleString('en-NG');
   return {
     to: u.email,
-    subject: 'Your HollaTap affiliate link',
-    title: 'Your HollaTap affiliate link',
+    subject: 'Your HollaTap referral link',
+    title: 'Your HollaTap referral link',
     html: `<p>Hi ${esc(first)},</p>
-<p>You're now a HollaTap affiliate. Share your personal link and earn on every sale it brings in.</p>
+<p>Here is your personal HollaTap link. Every sign-up and sale that comes through it is recorded against your name.</p>
 <p style="font-size:16px"><b>Your link:</b> <a href="${link}" style="color:#C2410C">${link}</a></p>
-<p><b>What you earn</b></p>
+<p><b>How to use it</b></p>
 <ul>
-<li>${P.affiliatePct}% of the first-year payment on Pro and Teams (${P.affiliateLaunchPct}% until 28 February 2027)</li>
-<li>${P.affiliateNfcPct}% on NFC cards</li>
-<li>${P.affiliateTopPct}% when you bring ${P.affiliateTopThreshold} or more paying customers in a quarter</li>
-<li>Paid monthly by bank transfer once you reach ${naira(5000)}, after the customer's ${P.refundWindowDays}-day refund window</li>
+<li>Send it on WhatsApp to every prospect and customer you talk to</li>
+<li>Put it in your WhatsApp status, your email signature and your social media bio</li>
+<li>When you help someone sign up, ask them to open your link first, so the sign-up is counted for you</li>
 </ul>
-<p>People who sign up through your link also get ${P.friendDiscountPct}% off their first payment.</p>
-<p><b>Next step:</b> add your bank details at <a href="${config.baseUrl}/affiliate" style="color:#C2410C">${config.baseUrl.replace(/^https?:\/\//, '')}/affiliate</a> so we can pay you. Sign in with this email address.</p>
-<p><b>Where to share it:</b> your WhatsApp status, your email signature, your social media bio, and every time you help someone sign up. Ask them to open your link before they sign up, so the sale is counted for you.</p>
-<p class="small">Your own purchases don't earn commission, and spam or misleading posts lose rewards.</p>`,
+<p>People who sign up through your link also get ${config.pricing.friendDiscountPct}% off their first payment.</p>
+<p>You can see your numbers in the Team Portal under Referrals.</p>`,
   };
 }
-router.post('/admin/staff/affiliates', need('staff'), async (req, res) => {
+router.post('/admin/staff/referral-links', need('staff'), async (req, res) => {
   if (crm.roleOf(req.user) !== 'owner') return res.status(403).render('portal/denied', { title: 'Not for your role', section: '' });
   const ids = [].concat(req.body.ids || []).map(Number).filter(Boolean);
-  if (!ids.length) { flash(req, 'warn', 'Tick the staff you want to make affiliates.'); return res.redirect('/admin/staff#affiliates'); }
+  if (!ids.length) { flash(req, 'warn', 'Tick the staff you want to email.'); return res.redirect('/admin/staff#links'); }
   const staff = (await staffList()).filter((s) => ids.includes(s.id));
   let sent = 0; const failed = [];
   for (const u of staff) {
-    await db('users').where({ id: u.id }).update({ is_affiliate: true, updated_at: new Date() });
-    try { await mailer.send(affiliateEmail(u)); sent++; } catch (e) { failed.push(u.email); }
-    await db('audit').insert({ event: 'staff_affiliate', user_id: req.user.id, detail: u.email });
+    try { await mailer.send(staffLinkEmail(u)); sent++; } catch (e) { failed.push(u.email); }
+    await db('audit').insert({ event: 'staff_link_sent', user_id: req.user.id, detail: u.email });
   }
-  flash(req, failed.length ? 'warn' : 'success', `${staff.length} staff are now affiliates. Emailed ${sent} of them their link.${failed.length ? ' Could not email: ' + failed.join(', ') + '.' : ''}`);
-  res.redirect('/admin/staff#affiliates');
+  flash(req, failed.length ? 'warn' : 'success', `Emailed ${sent} of ${staff.length} staff their referral link.${failed.length ? ' Could not email: ' + failed.join(', ') + '.' : ''}`);
+  res.redirect('/admin/staff#links');
+});
+
+// ---------- referrals: who brought whom ----------
+const PERIODS = { 7: 'Last 7 days', 30: 'Last 30 days', 90: 'Last 90 days', 365: 'Last 12 months', 0: 'All time' };
+router.get('/admin/referrals', need('referrals'), async (req, res) => {
+  const days = Object.prototype.hasOwnProperty.call(PERIODS, req.query.days) ? Number(req.query.days) : 30;
+  const since = days ? new Date(Date.now() - days * 864e5) : new Date(0);
+  const role = crm.roleOf(req.user);
+  const q = (clean(req.query.q, 120) || '').toLowerCase();
+  const kpis = async (u) => {
+    const referred = db('users').where({ referred_by: u.id });
+    const signups = await count(referred.clone().where('created_at', '>=', since));
+    const withCard = await count(referred.clone().where('created_at', '>=', since).whereIn('id', db('cards').select('user_id')));
+    const pays = await db('payments').where({ status: 'success', is_demo: false }).where('paid_at', '>=', since).whereIn('user_id', db('users').where({ referred_by: u.id }).select('id')).select('user_id', 'amount_naira', 'credit_used', 'kind');
+    const payers = new Set(pays.map((p) => p.user_id)).size;
+    const revenue = pays.reduce((a, p) => a + p.amount_naira + (p.credit_used || 0), 0);
+    const nfc = pays.filter((p) => String(p.kind).startsWith('nfc')).length;
+    const total = await count(db('users').where({ referred_by: u.id }));
+    return { id: u.id, name: u.name, email: u.email, role: crm.roleOf(u) || 'customer', link: refLink(u), signups, withCard, payers, revenue, nfc, total, credit: u.credit_naira || 0, affiliate: !!u.is_affiliate };
+  };
+  const staffRows = [];
+  for (const u of await staffList()) if (role === 'owner' || u.id === req.user.id) staffRows.push(await kpis(u));
+  staffRows.sort((a, b) => b.signups - a.signups || b.revenue - a.revenue);
+  let publicRows = [], recent = [], found = null;
+  if (role === 'owner') {
+    const staffIds = staffRows.map((s) => s.id);
+    const top = await db('users').whereNotNull('referred_by').whereNotIn('referred_by', staffIds.length ? staffIds : [0]).select('referred_by').count({ n: '*' }).groupBy('referred_by').orderBy('n', 'desc').limit(50);
+    for (const t of top) { const u = await db('users').where({ id: t.referred_by }).first(); if (u) publicRows.push(await kpis(u)); }
+    recent = await db('users as u').join('users as r', 'r.id', 'u.referred_by').select('u.id', 'u.email', 'u.created_at', 'u.plan', 'r.email as by_email', 'r.name as by_name', 'r.staff_role as by_staff', 'r.is_admin as by_admin').orderBy('u.id', 'desc').limit(50);
+    if (q) { const u = await db('users').where('email', 'like', `%${q}%`).first(); if (u) found = await kpis(u); }
+  }
+  page(res, 'referrals', 'Referrals', {
+    section: 'crm', intro: 'Who brought whom: sign-ups and sales through each person\'s link. Staff links are KPIs only; customers earn ₦' + config.pricing.userCredit.toLocaleString('en-NG') + ' credit per friend who buys.',
+    staffRows, publicRows, recent, found, q, days, PERIODS, isOwner: role === 'owner',
+  });
 });
 
 router.get('/admin/staff', need('staff'), async (req, res) => {

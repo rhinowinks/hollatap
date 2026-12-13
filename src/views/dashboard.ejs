@@ -105,8 +105,11 @@
       <a class="btn" href="/signature">Add it to my emails</a>
     </div>
     <div class="perk perk-teal" id="invite">
-      <h3>Share HollaTap, earn <%= naira(config.pricing.userCredit) %></h3>
-      <p>Your friends get <%= config.pricing.friendDiscountPct %>% off. You get <%= naira(config.pricing.userCredit) %> credit every time one buys.</p>
+      <% const isStaffRef = user.staff_role || user.is_admin || config.adminEmails.includes(user.email); %>
+      <% if (isStaffRef) { %><h3>Your referral link</h3>
+      <p>Sign-ups and sales through this link are counted for you in the Team Portal. Friends get <%= config.pricing.friendDiscountPct %>% off.</p>
+      <% } else { %><h3>Share HollaTap, earn <%= naira(config.pricing.userCredit) %></h3>
+      <p>Your friends get <%= config.pricing.friendDiscountPct %>% off. You get <%= naira(config.pricing.userCredit) %> credit every time one buys.</p><% } %>
       <div class="perk-copy"><input id="ref-link" type="text" readonly value="<%= refLink %>" aria-label="Your invite link" data-copy><button type="button" class="btn" data-copy-target="ref-link">Copy</button></div>
     </div>
     <div class="perk perk-orange">

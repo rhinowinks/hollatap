@@ -560,19 +560,35 @@ async function pngLogo() {
     }
 
     {
-      // Staff affiliates: owner makes ticked staff affiliates and emails each their link
+      // Staff referral links: emailed, KPI-only (no commission or credit), shown on the Referrals page
       const db = require('../src/db').db;
       const mailer = require('../src/lib/mailer');
       const st = await admin.get('/admin/staff');
-      assert(/Staff affiliate links/.test(st.text), 'affiliate panel on staff page');
+      assert(/Staff referral links/.test(st.text), 'referral links panel on staff page');
       const s1 = await db('users').where({ email: 'sales1@hollatap.com' }).first();
       const before = mailer.sentLog.length;
-      const r = await admin.post('/admin/staff/affiliates', { ids: String(s1.id) }, '/admin/staff');
+      const r = await admin.post('/admin/staff/referral-links', { ids: String(s1.id) }, '/admin/staff');
       assert.strictEqual(r.status, 302);
-      assert((await db('users').where({ id: s1.id }).first()).is_affiliate, 'staff made affiliate');
       const mail = mailer.sentLog.slice(before).find((m) => m.to === 'sales1@hollatap.com');
-      assert(mail && mail.html.includes(`?ref=${s1.ref_code}`), 'staff emailed their own link');
-      ok('staff affiliates: made affiliate and emailed their link');
+      assert(mail && mail.html.includes(`?ref=${s1.ref_code}`) && !/commission|%</.test(mail.html.replace(/10% off/, '')), 'staff emailed their link, no earnings promised');
+      // a customer referred by staff pays: no credit, no commission for staff
+      const fr = new Client();
+      await fr.get(`/?ref=${s1.ref_code}`);
+      await fr.login('friend-of-sales@hollatap.com');
+      const fu = await db('users').where({ email: 'friend-of-sales@hollatap.com' }).first();
+      assert.strictEqual(fu.referred_by, s1.id, 'sign-up attributed to staff');
+      const billing = require('../src/lib/billing');
+      const q = await billing.quote(fu, 'pro');
+      const ref = 'T-' + Date.now();
+      await db('payments').insert({ user_id: fu.id, kind: 'pro', reference: ref, amount_naira: q.total, credit_used: 0, status: 'pending', meta_json: JSON.stringify(q.meta || {}), is_demo: false });
+      await billing.fulfil(ref);
+      const s1b = await db('users').where({ id: s1.id }).first();
+      assert.strictEqual(s1b.credit_naira || 0, s1.credit_naira || 0, 'staff get no credit');
+      assert(!(await db('commissions').where({ affiliate_id: s1.id }).first()), 'staff get no commission');
+      const rp = await admin.get('/admin/referrals?days=30');
+      assert.strictEqual(rp.status, 200);
+      assert(rp.text.includes('sales1@hollatap.com') || rp.text.includes(s1.name || '@@'), 'staff KPIs listed');
+      ok('staff referral links: emailed, tracked as KPIs, no automatic credit or commission');
     }
 
     console.log('\nAll smoke tests passed.');

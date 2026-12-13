@@ -6,7 +6,9 @@
     <input id="rl" type="text" readonly value="<%= refLink %>" data-copy>
     <p class="small muted" style="margin:8px 0 0"><%= referred %> people have signed up through your link.</p>
   </div>
-  <% if (!user.is_affiliate) { %>
+  <% if (user.staff_role || user.is_admin || config.adminEmails.includes(user.email)) { %>
+    <div class="card-box"><h2 style="font-size:20px">Your staff referral link</h2><p class="muted">Sign-ups and sales through your link are counted for you in the Team Portal under Referrals. Staff links don't earn automatic credit or commission.</p></div>
+  <% } else if (!user.is_affiliate) { %>
   <div class="grid c2">
     <div class="card-box"><h2 style="font-size:20px">You're earning credit</h2><p class="muted">You get ₦5,000 credit each time a friend buys a paid plan. Credit comes off your next purchase automatically. Your balance: <b><%= naira(user.credit_naira) %></b>.</p></div>
     <form class="card-box" method="post" action="/affiliate/join">

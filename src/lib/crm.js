@@ -30,9 +30,9 @@ function roleOf(user) {
   return ['owner', 'sales', 'support'].includes(user.staff_role) ? user.staff_role : null;
 }
 const CAN = {
-  owner: ['dashboard', 'contacts', 'pipeline', 'tasks', 'messages', 'bulk', 'occasions', 'money', 'nfc', 'affiliates', 'staff', 'reports', 'settings', 'demo', 'users', 'promos', 'enquiries'],
-  sales: ['dashboard', 'contacts', 'pipeline', 'tasks', 'messages', 'occasions', 'nfc', 'enquiries'],
-  support: ['dashboard', 'contacts', 'tasks', 'messages', 'nfc'],
+  owner: ['dashboard', 'contacts', 'pipeline', 'tasks', 'messages', 'bulk', 'occasions', 'money', 'nfc', 'affiliates', 'staff', 'reports', 'settings', 'demo', 'users', 'promos', 'enquiries', 'referrals'],
+  sales: ['dashboard', 'contacts', 'pipeline', 'tasks', 'messages', 'occasions', 'nfc', 'enquiries', 'referrals'],
+  support: ['dashboard', 'contacts', 'tasks', 'messages', 'nfc', 'referrals'],
 };
 const can = (user, what) => { const r = roleOf(user); return !!(r && CAN[r].includes(what)); };
 
@@ -242,6 +242,6 @@ async function runOccasions(now = new Date()) {
 
 module.exports = {
   CONTACT_STAGES, DEAL_STAGES, PRODUCTS, SOURCES, ACTIVITY_TYPES, LOST_REASONS, label,
-  roleOf, can, upsertFromUser, upsertFromEnquiry, syncAll, log, applySegment, planSubquery, segmentFrom, SEGMENT_KEYS,
+  roleOf, can, CAN, upsertFromUser, upsertFromEnquiry, syncAll, log, applySegment, planSubquery, segmentFrom, SEGMENT_KEYS,
   fill, unsubToken, sendToContact, getSetting, setSetting, seedDefaults, runOccasions,
 };

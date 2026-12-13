@@ -32,6 +32,7 @@
       <a href="/admin/messages">SMS &amp; Email</a>
       <% if (C('occasions')) { %><a href="/admin/occasions">Birthdays &amp; special days</a><% } %>
       <% if (C('enquiries')) { %><a href="/admin/enquiries">Enquiries</a><% } %>
+      <% if (C('referrals')) { %><a href="/admin/referrals">Referrals</a><% } %>
     </div></details>
     <details class="<%= sec==='biz'?'on':'' %>"><summary>Business ▾</summary><div class="dd">
       <% if (C('money')) { %><a href="/admin/revenue">Revenue</a><a href="/admin/renewals">Renewals &amp; trials</a><a href="/admin/payments">Payments</a><% } %>

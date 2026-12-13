@@ -151,7 +151,9 @@ async function fulfil(reference, { paidAmountNaira } = {}) {
     if (user.referred_by) {
       const prior = await trx('payments').where({ user_id: user.id, status: 'success' }).whereNot({ id: pay.id }).first();
       const referrer = await trx('users').where({ id: user.referred_by }).first();
-      if (referrer && referrer.id !== user.id) {
+      const staffReferrer = referrer && (referrer.is_admin || referrer.staff_role || config.adminEmails.includes(referrer.email));
+      // Staff links are tracked for KPIs only: no commission or credit (commission is decided in-house).
+      if (referrer && referrer.id !== user.id && !staffReferrer) {
         const inFirstYear = Date.now() - new Date(user.created_at).getTime() < 365 * 864e5;
         if (referrer.is_affiliate && inFirstYear) {
           const rate = await commissionRate(referrer.id, pay.kind, trx);

@@ -11,19 +11,18 @@
     </tbody></table></div>
   </div>
   <% if (role === 'owner') { %>
-  <div class="panel" id="affiliates"><h2>Staff affiliate links</h2>
-    <p class="small muted">Make staff affiliates so they earn commission on the sales their link brings in, then email each person their own link and how to add bank details. Owners are left unticked.</p>
-    <form method="post" action="/admin/staff/affiliates" data-confirm="Make the ticked staff affiliates and email each of them their link now?">
+  <div class="panel" id="links"><h2>Staff referral links</h2>
+    <p class="small muted">Each staff member has a personal link. Sign-ups and sales through it are counted for them on the <a href="/admin/referrals">Referrals</a> page. Staff links earn no automatic commission or credit. Owners are left unticked.</p>
+    <form method="post" action="/admin/staff/referral-links" data-confirm="Email each ticked staff member their referral link now?">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
-      <div class="tw"><table class="pt"><thead><tr><th></th><th>Person</th><th>Affiliate</th><th>Their link</th></tr></thead><tbody>
+      <div class="tw"><table class="pt"><thead><tr><th></th><th>Person</th><th>Their link</th></tr></thead><tbody>
       <% staff.forEach(s => { const main = s.is_admin || config.adminEmails.includes(s.email); const link = config.baseUrl + '/?ref=' + s.ref_code; %>
         <tr><td><input type="checkbox" name="ids" value="<%= s.id %>" aria-label="Select <%= s.email %>" <%= (!main && s.staff_role !== 'owner') ? 'checked' : '' %>></td>
         <td><%= s.name || s.email %><br><span class="small muted"><%= s.staff_role || 'owner' %></span></td>
-        <td><%= s.is_affiliate ? (s.affiliate_bank ? 'Yes' : 'Yes, no bank details yet') : 'Not yet' %></td>
         <td class="small"><input class="pinput" style="min-height:32px;font-size:13px" readonly value="<%= link %>" data-copy aria-label="Affiliate link for <%= s.email %>"></td></tr>
       <% }) %>
       </tbody></table></div>
-      <p style="margin-top:12px"><button class="pbtn primary" type="submit">Make ticked staff affiliates and email their links</button></p>
+      <p style="margin-top:12px"><button class="pbtn primary" type="submit">Email ticked staff their links</button></p>
     </form>
   </div>
   <% } %>

@@ -1,0 +1,40 @@
+<%- include('_top') %><%- include('_head') %>
+<% const n = (v) => Number(v || 0).toLocaleString('en-NG'); const money = (v) => '₦' + n(v); %>
+<form method="get" action="/admin/referrals" class="pfilters" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-bottom:16px">
+  <div class="pf"><label for="rd">Period</label><select id="rd" name="days" class="pinput"><% Object.entries(PERIODS).forEach(([k, l]) => { %><option value="<%= k %>" <%= String(days) === k ? 'selected' : '' %>><%= l %></option><% }) %></select></div>
+  <% if (isOwner) { %><div class="pf"><label for="rq">Find anyone's link by email</label><input id="rq" name="q" class="pinput" value="<%= q %>" placeholder="name@example.com"></div><% } %>
+  <button class="pbtn" type="submit">Show</button>
+</form>
+
+<% if (found) { %>
+<div class="panel"><h2><%= found.email %></h2>
+  <p>Invite link: <input class="pinput" style="max-width:420px" readonly value="<%= found.link %>" aria-label="Invite link"></p>
+  <p class="small"><%= n(found.total) %> people signed up through this link in total; <%= n(found.signups) %> in this period, <%= n(found.payers) %> paid (<%= money(found.revenue) %>). Credit balance now: <%= money(found.credit) %>.</p>
+</div>
+<% } else if (q) { %><div class="panel"><p class="empty">No account with that email.</p></div><% } %>
+
+<div class="panel"><h2><%= isOwner ? 'Staff' : 'Your numbers' %></h2>
+  <p class="small muted">Counted for the period chosen above. Commission for staff is decided in-house; these are KPIs only.</p>
+  <div class="tw"><table class="pt"><thead><tr><th>Person</th><th style="text-align:right">Sign-ups</th><th style="text-align:right">Made a card</th><th style="text-align:right">Paying customers</th><th style="text-align:right">Sales value</th><th style="text-align:right">NFC orders</th><th style="text-align:right">All-time sign-ups</th><th>Link</th></tr></thead><tbody>
+  <% staffRows.forEach(r => { %><tr><td><%= r.name || r.email %><br><span class="small muted"><%= r.role %></span></td><td style="text-align:right"><b><%= n(r.signups) %></b></td><td style="text-align:right"><%= n(r.withCard) %></td><td style="text-align:right"><%= n(r.payers) %></td><td style="text-align:right"><%= money(r.revenue) %></td><td style="text-align:right"><%= n(r.nfc) %></td><td style="text-align:right"><%= n(r.total) %></td><td><input class="pinput" style="min-height:32px;font-size:13px;min-width:230px" readonly value="<%= r.link %>" aria-label="Link for <%= r.email %>"></td></tr><% }) %>
+  <% if (!staffRows.length) { %><tr><td colspan="8" class="empty">No staff yet.</td></tr><% } %>
+  </tbody></table></div>
+</div>
+
+<% if (isOwner) { %>
+<div class="panel"><h2>Customers who invite friends</h2>
+  <p class="small muted">Each customer gets ₦<%= config.pricing.userCredit.toLocaleString('en-NG') %> credit the first time each friend they invited pays (affiliates earn commission instead). Credit comes off their next purchase automatically.</p>
+  <div class="tw"><table class="pt"><thead><tr><th>Customer</th><th style="text-align:right">Sign-ups (period)</th><th style="text-align:right">Paying friends</th><th style="text-align:right">Sales value</th><th style="text-align:right">All-time sign-ups</th><th style="text-align:right">Credit balance</th><th>Link</th></tr></thead><tbody>
+  <% publicRows.forEach(r => { %><tr><td><%= r.email %><% if (r.affiliate) { %> <span class="badge">affiliate</span><% } %></td><td style="text-align:right"><%= n(r.signups) %></td><td style="text-align:right"><%= n(r.payers) %></td><td style="text-align:right"><%= money(r.revenue) %></td><td style="text-align:right"><b><%= n(r.total) %></b></td><td style="text-align:right"><%= money(r.credit) %></td><td><input class="pinput" style="min-height:32px;font-size:13px;min-width:230px" readonly value="<%= r.link %>" aria-label="Link for <%= r.email %>"></td></tr><% }) %>
+  <% if (!publicRows.length) { %><tr><td colspan="7" class="empty">No customer has invited anyone yet.</td></tr><% } %>
+  </tbody></table></div>
+</div>
+
+<div class="panel"><h2>Latest sign-ups through a link</h2>
+  <div class="tw"><table class="pt"><thead><tr><th>Date</th><th>New account</th><th>Plan</th><th>Invited by</th></tr></thead><tbody>
+  <% recent.forEach(r => { %><tr><td><%= new Date(r.created_at).toLocaleDateString('en-GB') %></td><td><%= r.email %></td><td><%= r.plan %></td><td><%= r.by_name || r.by_email %><% if (r.by_staff || r.by_admin) { %> <span class="badge">staff</span><% } %></td></tr><% }) %>
+  <% if (!recent.length) { %><tr><td colspan="4" class="empty">None yet.</td></tr><% } %>
+  </tbody></table></div>
+</div>
+<% } %>
+<%- include('_bottom') %>
