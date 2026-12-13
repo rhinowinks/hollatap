@@ -325,7 +325,10 @@ async function pngLogo() {
       await db('users').where({ id: cu.id }).update({ plan: 'pro', plan_expires_at: new Date(Date.now() + 200 * 864e5) });
       const own = await db('cards').where({ user_id: cu.id }).first();
       const tl = await boss.get('/teams');
-      assert(/Already on HollaTap, Pro until [^<]+\(paused when they join\)/.test(tl.text), 'admin sees who is already on HollaTap and paying');
+      assert(/chidi@nipcogas.com<br><span class="muted">New to HollaTap/.test(tl.text), 'work email not yet on HollaTap');
+      await db('users').insert({ email: 'ifeoma@nipcogas.com', plan: 'pro', plan_expires_at: new Date(Date.now() + 90 * 864e5), ref_code: 'IFEO01' });
+      await boss.postMultipart('/teams/invite', { emails: 'ifeoma@nipcogas.com, Ifeoma Nwosu, Accountant' }, '/teams');
+      assert(/ifeoma@nipcogas.com<br><span class="muted">Already on HollaTap, Pro until [^<]+\(paused when they join\)/.test((await boss.get('/teams')).text), 'admin sees who is already on HollaTap and paying');
       let jr = await chidi.get(`/join/${inv2.token}`);
       assert(/Confirm your work email/.test(jr.text), 'different email must be proved');
       await chidi.post(`/join/${inv2.token}/code`, {}, `/join/${inv2.token}`);
