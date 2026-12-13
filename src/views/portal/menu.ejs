@@ -5,7 +5,7 @@
   <%- T('/admin/contacts', 'users', 'Contacts', 'Everyone, filtered and searchable', 'contacts') %>
   <%- T('/admin/pipeline', 'board', 'Deals pipeline', 'Deals by stage, in naira', 'pipeline') %>
   <%- T('/admin/tasks', 'check', 'Tasks', 'Follow-ups and jobs', 'tasks') %>
-  <%- T('/admin/messages', 'send', 'SMS & Email', 'One person or a whole list', 'messages') %>
+  <% if (crmFull) { %><%- T('/admin/messages', 'send', 'SMS & Email', 'One person or a whole list', 'messages') %><% } %>
   <%- T('/admin/occasions', 'cake', 'Birthdays & special days', 'Automatic greetings', 'occasions') %>
   <%- T('/admin/enquiries', 'inbox', 'Enquiries', 'Website forms', 'enquiries') %>
   <%- T('/admin/referrals', 'users', 'Referrals', 'Sign-ups and sales by link', 'referrals') %>

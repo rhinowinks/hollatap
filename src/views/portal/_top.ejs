@@ -29,7 +29,7 @@
       <a href="/admin/contacts">Contacts</a>
       <% if (C('pipeline')) { %><a href="/admin/pipeline">Deals pipeline</a><% } %>
       <a href="/admin/tasks">Tasks</a>
-      <a href="/admin/messages">SMS &amp; Email</a>
+      <% if (crmFull) { %><a href="/admin/messages">SMS &amp; Email</a><% } %>
       <% if (C('occasions')) { %><a href="/admin/occasions">Birthdays &amp; special days</a><% } %>
       <% if (C('enquiries')) { %><a href="/admin/enquiries">Enquiries</a><% } %>
       <% if (C('referrals')) { %><a href="/admin/referrals">Referrals</a><% } %>

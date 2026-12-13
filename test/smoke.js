@@ -9,6 +9,7 @@ process.env.SQLITE_FILE = path.join(tmp, 'test.sqlite');
 process.env.PORT = '3399';
 process.env.BASE_URL = 'http://localhost:3399';
 process.env.NODE_ENV = 'test';
+process.env.CRM_FULL = 'on'; // the full CRM is still tested; a block below checks sign-ups-only mode
 process.env.ADMIN_EMAILS = 'admin@hollatap.com';
 process.env.PAYSTACK_SECRET_KEY = '';
 process.env.SMTP_HOST = '';
@@ -589,6 +590,23 @@ async function pngLogo() {
       assert.strictEqual(rp.status, 200);
       assert(rp.text.includes('sales1@hollatap.com') || rp.text.includes(s1.name || '@@'), 'staff KPIs listed');
       ok('staff referral links: emailed, tracked as KPIs, no automatic credit or commission');
+    }
+
+    {
+      // Sign-ups-only mode (production default): no leads, imports or marketing in HollaTap
+      const config = require('../src/config');
+      const db = require('../src/db').db;
+      config.crmFull = false;
+      const r = await admin.get('/admin/contacts');
+      assert.strictEqual(r.status, 200);
+      assert(!/Message this list|Import contacts|Add contact/.test(r.text), 'no marketing, import or manual add');
+      const leadOnly = await db('crm_contacts').whereNull('user_id').first();
+      if (leadOnly) assert(!r.text.includes(`/admin/contacts/${leadOnly.id}"`), 'non-sign-up contacts hidden');
+      assert.strictEqual((await admin.get('/admin/contacts/new')).location, '/admin/contacts', 'manual add turned off');
+      assert.strictEqual((await admin.get('/admin/occasions')).status, 403, 'birthday and special-day greetings off');
+      assert(!/SMS &amp; Email/.test((await admin.get('/admin/menu')).text), 'SMS & Email hidden');
+      config.crmFull = true;
+      ok('contacts are sign-ups only; marketing SMS and email moved to the Rhinowinks CRM');
     }
 
     console.log('\nAll smoke tests passed.');

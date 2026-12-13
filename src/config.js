@@ -9,6 +9,9 @@ const config = {
   brand: env('BRAND_NAME', 'HollaTap'),
   company: env('COMPANY_NAME', 'Rhinowinks LLC'),
   supportEmail: env('SUPPORT_EMAIL', 'global@hollatap.com'),
+  // Marketing SMS/email, birthday greetings, lead import and manual contacts run from the Rhinowinks CRM.
+  // Set CRM_FULL=on to turn them back on inside HollaTap.
+  crmFull: env('CRM_FULL', 'off') === 'on',
   adminEmails: env('ADMIN_EMAILS', 'global@hollatap.com').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean),
   whatsappNumber: env('WHATSAPP_NUMBER', '2349047363235'), // wa.me format, no +
   supportPhone: env('SUPPORT_PHONE', '+234 904 736 3235'),

@@ -24,7 +24,8 @@ router.use('/admin', (req, res, next) => {
     return res.redirect('/admin/login');
   }
   res.locals.role = role;
-  res.locals.perms = crm.CAN[role] || [];
+  res.locals.perms = (crm.CAN[role] || []).filter((p) => config.crmFull || !['bulk', 'occasions'].includes(p));
+  res.locals.crmFull = config.crmFull;
   res.locals.C = crm;
   res.locals.naira = naira;
   res.locals.nairaShort = (v) => (Math.abs(v) >= 1e6 ? `₦${(v / 1e6).toFixed(v >= 1e7 ? 1 : 2).replace(/\.0+$/, '')}m` : naira(v));
@@ -103,21 +104,24 @@ router.get('/admin/contacts', need('contacts'), async (req, res) => {
   const seg = crm.segmentFrom(req.query);
   const pg = Math.max(1, toInt(req.query.page) || 1);
   const base = crm.applySegment(db('crm_contacts'), seg);
+  if (!config.crmFull) base.whereNotNull('crm_contacts.user_id'); // sign-ups only
   const total = await count(base.clone());
   const rows = await base.clone().leftJoin('users as o', 'crm_contacts.owner_id', 'o.id').leftJoin('users as u', 'crm_contacts.user_id', 'u.id')
-    .select('crm_contacts.*', 'o.email as owner_email', 'o.name as owner_name', 'u.plan', 'u.plan_expires_at', 'u.trial_ends_at')
+    .select('crm_contacts.*', 'o.email as owner_email', 'o.name as owner_name', 'u.plan', 'u.plan_expires_at', 'u.trial_ends_at', 'u.signup_source', 'u.created_at as signed_up_at')
     .orderBy('crm_contacts.updated_at', 'desc').limit(50).offset((pg - 1) * 50);
   const tags = [...new Set((await db('crm_contacts').select('tags').whereNot({ tags: '' }).limit(3000)).flatMap((r) => r.tags.split(',').map((t) => t.trim()).filter(Boolean)))].sort();
   page(res, 'contacts', 'Contacts', {
-    section: 'crm', intro: 'Every sign-up, customer, lead and enquiry in one list. Filter, then act on the whole list.',
+    section: 'crm', intro: config.crmFull ? 'Every sign-up, customer, lead and enquiry in one list. Filter, then act on the whole list.' : 'Everyone who has signed up for HollaTap. Marketing SMS and email run from the Rhinowinks CRM: export this list to use it there.',
     rows, total, pg, seg, qs: new URLSearchParams(seg).toString(), tags, staff: await staffList(), industries: INDUSTRIES,
-    actions: [{ href: '/admin/contacts/new', label: 'Add contact', primary: true }, { href: `/admin/contacts.csv?${new URLSearchParams(seg)}`, label: 'Export CSV' }],
+    actions: config.crmFull ? [{ href: '/admin/contacts/new', label: 'Add contact', primary: true }, { href: `/admin/contacts.csv?${new URLSearchParams(seg)}`, label: 'Export CSV' }] : [{ href: `/admin/contacts.csv?${new URLSearchParams(seg)}`, label: 'Export CSV', primary: true }],
   });
 });
 
 router.get('/admin/contacts.csv', need('contacts'), async (req, res) => {
   const seg = crm.segmentFrom(req.query);
-  const rows = await crm.applySegment(db('crm_contacts'), seg).orderBy('id').limit(50000);
+  const q = crm.applySegment(db('crm_contacts'), seg);
+  if (!config.crmFull) q.whereNotNull('crm_contacts.user_id');
+  const rows = await q.orderBy('id').limit(50000);
   const head = ['id', 'name', 'company', 'job_title', 'email', 'phone', 'city', 'industry', 'source', 'stage', 'tags', 'birthday', 'sms_ok', 'email_ok', 'created_at'];
   const lines = [head.join(',')].concat(rows.map((r) => head.map((h) => csvCell(r[h] instanceof Date ? r[h].toISOString() : r[h])).join(',')));
   await db('audit').insert({ event: 'crm_export', user_id: req.user.id, detail: `${rows.length} contacts ${JSON.stringify(seg)}` });
@@ -146,7 +150,12 @@ router.post('/admin/contacts/bulk', need('contacts'), async (req, res) => {
   back(req, res, '/admin/contacts');
 });
 
-router.post('/admin/contacts/import', need('contacts'), async (req, res) => {
+const signupsOnly = (req, res, next) => {
+  if (config.crmFull) return next();
+  flash(req, 'warn', 'Contacts here are HollaTap sign-ups only. Add and import leads in the Rhinowinks CRM.');
+  res.redirect('/admin/contacts');
+};
+router.post('/admin/contacts/import', need('contacts'), signupsOnly, async (req, res) => {
   // Paste rows: name, phone, email, company, city, tags, birthday (MM-DD)
   const lines = String(req.body.rows || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(0, 5000);
   let added = 0;
@@ -162,7 +171,7 @@ router.post('/admin/contacts/import', need('contacts'), async (req, res) => {
   res.redirect('/admin/contacts');
 });
 
-router.get('/admin/contacts/new', need('contacts'), async (req, res) => {
+router.get('/admin/contacts/new', need('contacts'), signupsOnly, async (req, res) => {
   page(res, 'contact-form', 'Add a contact', { section: 'crm', c: { stage: 'new', source: 'manual', tags: '' }, staff: await staffList(), industries: INDUSTRIES });
 });
 
@@ -177,7 +186,7 @@ function contactFields(b) {
     birthday: mmdd(b.birthday), sms_ok: b.sms_ok === 'on', email_ok: b.email_ok === 'on',
   };
 }
-router.post('/admin/contacts', need('contacts'), async (req, res) => {
+router.post('/admin/contacts', need('contacts'), signupsOnly, async (req, res) => {
   const f = contactFields(req.body);
   if (!f.name) return page(res.status(400), 'contact-form', 'Add a contact', { section: 'crm', c: req.body, staff: await staffList(), industries: INDUSTRIES, error: 'Type the contact\'s name.' });
   if (!f.owner_id) f.owner_id = req.user.id;

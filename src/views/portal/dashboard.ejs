@@ -9,7 +9,7 @@
   <div class="panel-head"><h2>Quick actions</h2><a href="/admin/menu" class="small">Main menu</a></div>
   <div class="qa">
     <a href="/admin/contacts?stage=new"><%- include('_icon', { name: 'filter' }) %>Work new leads</a>
-    <a href="/admin/messages"><%- include('_icon', { name: 'send' }) %>New SMS or email</a>
+    <% if (crmFull) { %><a href="/admin/messages"><%- include('_icon', { name: 'send' }) %>New SMS or email</a><% } %>
     <a href="/admin/contacts/new"><%- include('_icon', { name: 'plus' }) %>Add a contact</a>
     <% if (perms.includes('pipeline')) { %><a href="/admin/pipeline"><%- include('_icon', { name: 'board' }) %>Deals pipeline</a><% } %>
     <% if (perms.includes('money')) { %><a href="/admin/renewals"><%- include('_icon', { name: 'refresh' }) %>Renewals &amp; trials</a><% } %>
