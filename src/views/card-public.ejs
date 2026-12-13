@@ -21,4 +21,5 @@
   </section>
   <% } %>
 </div>
+<% if (!isOwner && card.id) { %><script src="/js/track.js?v=<%= v %>" data-card="<%= card.id %>" data-csrf="<%= csrf %>"></script><% } %>
 </body></html>

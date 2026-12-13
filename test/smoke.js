@@ -30,7 +30,7 @@ class Client {
     }
   }
   async req(method, url, body, headers = {}) {
-    const res = await fetch(BASE + url, { method, body, headers: { cookie: this.cookie(), ...headers }, redirect: 'manual' });
+    const res = await fetch(BASE + url, { method, body, headers: { cookie: this.cookie(), ...(this.headers || {}), ...headers }, redirect: 'manual' });
     this.store(res);
     const text = await res.text();
     return { status: res.status, location: res.headers.get('location'), text, headers: res.headers };
@@ -524,6 +524,39 @@ async function pngLogo() {
       const sm = (await c.get('/sitemap.xml')).text;
       assert(/\/blog\/there-is-love-in-sharing/.test(sm), 'blog in sitemap');
       ok('blog: index, 16 articles, schema, images and sitemap');
+    }
+
+    {
+      // Growth metrics: card views by source, saves, shares, updates, button taps, website visits, and the panel page
+      const db = require('../src/db').db;
+      const card = await db('cards').orderBy('id').first();
+      const v = new Client();
+      v.headers = { 'user-agent': 'Mozilla/5.0 (iPhone) Safari' };
+      const before = await db('card_events').count({ n: '*' }).first();
+      await v.get(`/${card.slug}?src=qr`);
+      await v.get(`/${card.slug}?src=nfc`);
+      const bot = new Client(); bot.headers = { 'user-agent': 'WhatsApp/2.23' };
+      await bot.get(`/${card.slug}`);
+      const kinds = (await db('card_events').where('id', '>', 0).select('kind', 'src')).map((r) => `${r.kind}:${r.src}`);
+      assert(kinds.some((k) => k.startsWith('view:qr')) && kinds.some((k) => k.startsWith('view:nfc')), 'views recorded with their source');
+      const after = await db('card_events').count({ n: '*' }).first();
+      assert.strictEqual(Number(after.n) - Number(before.n), 2, 'link previews and bots are not counted');
+      const page = await v.get(`/${card.slug}?view=card`);
+      const tok = page.text.match(/data-csrf="([^"]+)"/);
+      assert(tok, 'card page loads the tap counter');
+      await v.req('POST', '/api/t', JSON.stringify({ k: 'click_whatsapp', c: card.id }), { 'content-type': 'application/json', 'x-csrf-token': tok[1] });
+      assert(await db('card_events').where({ kind: 'click_whatsapp' }).first(), 'button tap counted');
+      await v.get('/?utm_source=facebook');
+      await v.get('/blog');
+      const src = await db('site_sources').where({ source: 'facebook' }).first();
+      assert(src && src.views >= 1, 'website traffic source counted');
+      assert((await db('site_daily').where({ path: '/blog' }).first()).views >= 1, 'website page view counted');
+      const r = await admin.get('/admin/metrics');
+      assert.strictEqual(r.status, 200, 'metrics page');
+      assert(/Month by month/.test(r.text) && /What&#39;s on the cards|What's on the cards/.test(r.text));
+      const csv = await admin.get('/admin/metrics.csv');
+      assert(/Card views/.test(csv.text), 'metrics CSV');
+      ok('growth metrics: views by source, bots ignored, taps, website traffic, panel page and CSV');
     }
 
     console.log('\nAll smoke tests passed.');

@@ -1,4 +1,5 @@
 const express = require('express');
+const metrics = require('../lib/metrics');
 const multer = require('multer');
 const QRCode = require('qrcode');
 const { db } = require('../db');
@@ -127,6 +128,7 @@ router.post('/cards', requireUser, upload.single('logo'), csrf.after, async (req
   const [row] = await db('cards').insert(fields).returning('id');
   const id = typeof row === 'object' ? row.id : row;
   if (!req.user.name) await db('users').where({ id: req.user.id }).update({ name: fields.full_name });
+  metrics.track('create', { id, user_id: req.user.id });
   res.redirect(`/dashboard?created=${id}`);
 });
 
@@ -183,6 +185,7 @@ router.post('/cards/:id', requireUser, upload.single('logo'), csrf.after, async 
   }
   fields.updated_at = new Date();
   await db('cards').where({ id: card.id }).update(fields);
+  metrics.track('update', card);
   req.session.flash = { type: 'success', text: 'Card saved.' };
   res.redirect('/dashboard');
 });
@@ -205,7 +208,7 @@ router.get('/cards/:id/share', requireUser, async (req, res) => {
   if (!card) return;
   const plan = await effectivePlan(req.user);
   const url = publicUrl(card);
-  const qrSvg = await QRCode.toString(url, { type: 'svg', errorCorrectionLevel: 'H', margin: 2, color: { dark: '#0F1B2D', light: '#FFFFFF' } });
+  const qrSvg = await QRCode.toString(`${url}?src=qr`, { type: 'svg', errorCorrectionLevel: 'H', margin: 2, color: { dark: '#0F1B2D', light: '#FFFFFF' } });
   res.render('card-share', { title: 'Share your card', card, url, qrSvg, plan });
 });
 
@@ -215,11 +218,12 @@ router.get(['/cards/:id/qr.png', '/cards/:id/qr.svg'], requireUser, async (req, 
   if (!card) return;
   const url = publicUrl(card);
   const opts = { errorCorrectionLevel: 'H', margin: 4, color: { dark: '#0F1B2D', light: '#FFFFFF' } };
+  metrics.track(`qr_${req.params.fmt}`, card);
   res.setHeader('Content-Disposition', `attachment; filename="hollatap-${card.slug}-qr.${req.params.fmt}"`);
   if (req.params.fmt === 'svg') {
-    res.type('image/svg+xml').send(await QRCode.toString(url, { ...opts, type: 'svg' }));
+    res.type('image/svg+xml').send(await QRCode.toString(`${url}?src=qr`, { ...opts, type: 'svg' }));
   } else {
-    res.type('image/png').send(await QRCode.toBuffer(url, { ...opts, width: 1200 }));
+    res.type('image/png').send(await QRCode.toBuffer(`${url}?src=qr`, { ...opts, width: 1200 }));
   }
 });
 
@@ -372,6 +376,7 @@ router.post('/claim/:code', requireUser, async (req, res) => {
     return res.redirect('/dashboard');
   }
   await db('nfc_tags').where({ id: tag.id }).update({ card_id: card.id, claimed_at: new Date() });
+  metrics.track('nfc_link', card);
   req.session.flash = { type: 'success', text: 'NFC card linked. Tap it on any phone to share your card.' };
   res.redirect('/dashboard');
 });

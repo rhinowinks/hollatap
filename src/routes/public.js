@@ -1,5 +1,6 @@
 const antibot = require('../lib/antibot');
 const express = require('express');
+const metrics = require('../lib/metrics');
 const rateLimit = require('express-rate-limit');
 const sharp = require('sharp');
 const { db } = require('../db');
@@ -15,6 +16,21 @@ const { foundingAvailable } = require('../lib/billing');
 const QRCode = require('qrcode');
 const router = express.Router();
 const leadLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false });
+const trackLimiter = rateLimit({ windowMs: 60 * 1000, limit: config.env === 'test' ? 1000 : 60, standardHeaders: true, legacyHeaders: false });
+// Taps on a card's buttons (call, WhatsApp, links) and the owner's share buttons. Counts only; nothing about the visitor is kept.
+const PUBLIC_KINDS = ['click_call', 'click_email', 'click_website', 'click_map', 'click_whatsapp', 'click_link', 'open_share_back'];
+const OWNER_KINDS = ['share_whatsapp', 'share_link', 'share_signature'];
+router.post('/api/t', trackLimiter, async (req, res) => {
+  res.status(204).end();
+  const kind = String(req.body.k || '');
+  const id = Number(req.body.c);
+  if (!id || ![...PUBLIC_KINDS, ...OWNER_KINDS].includes(kind) || metrics.isBot(req)) return;
+  const card = await db('cards').where({ id }).first().catch(() => null);
+  if (!card) return;
+  const own = req.user && req.user.id === card.user_id;
+  if (OWNER_KINDS.includes(kind) ? !own : own) return; // owners' own taps on their card don't count
+  metrics.track(kind, card);
+});
 const enquiryLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false });
 
 // Mirrors the FAQ on the home page (kept here so search engines get the same answers).
@@ -239,6 +255,7 @@ router.get('/:slug/contact.vcf', async (req, res) => {
     } catch { /* ignore */ }
   }
   await db('cards').where({ id: card.id }).increment('saves', 1);
+  metrics.track('save', card);
   const fname = (card.full_name || 'contact').replace(/[^a-z0-9]+/gi, '-').toLowerCase();
   res.setHeader('Content-Disposition', `attachment; filename="${fname}.vcf"`);
   res.type('text/vcard').send(buildVCard(card, { url: publicUrl(card), logoBase64 }));
@@ -259,6 +276,7 @@ router.post('/:slug/lead', leadLimiter, antibot.check({ human: true, silent: (re
   const plan = await effectivePlan(owner);
   const lead = { card_id: card.id, name, email, phone, company: clean(req.body.company, 160), message: clean(req.body.message, 1000) };
   await db('leads').insert(lead);
+  metrics.track('lead', card);
   const vcfFile = String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'contact';
   await mailer.send({
     attachments: [{ filename: `${vcfFile}.vcf`, content: leadVCard(lead, card.full_name), contentType: 'text/vcard' }],
@@ -279,17 +297,21 @@ router.get('/:slug', async (req, res, next) => {
   const plan = await effectivePlan(owner);
   const isOwner = req.user && req.user.id === card.user_id;
 
+  const viewSrc = ['qr', 'nfc'].includes(req.query.src) ? req.query.src : 'link';
+  const human = !isOwner && !metrics.isBot(req);
   // Card modes (paid): QR/NFC hits go straight to the chosen destination.
   if (!isOwner && plan !== 'free' && card.mode !== 'profile' && req.query.view !== 'card') {
+    const counted = async () => { if (human) { await db('cards').where({ id: card.id }).increment('views', 1); metrics.track('view', card, `${viewSrc}-mode`); } };
     if (card.mode === 'whatsapp' && (card.whatsapp || card.phone)) {
       const n = waNumber(card.whatsapp || card.phone);
-      if (n) return res.redirect(`https://wa.me/${n}`);
+      if (n) { await counted(); return res.redirect(`https://wa.me/${n}`); }
     } else if (card.mode_url) {
+      await counted();
       return res.redirect(card.mode_url);
     }
   }
 
-  if (!isOwner) await db('cards').where({ id: card.id }).increment('views', 1);
+  if (human) { await db('cards').where({ id: card.id }).increment('views', 1); metrics.track('view', card, viewSrc); }
   let team = null;
   if (card.team_id) {
     team = await db('teams').where({ id: card.team_id }).first();

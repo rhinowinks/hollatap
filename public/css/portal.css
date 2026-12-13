@@ -152,7 +152,7 @@ table.pt{width:100%;border-collapse:collapse;font-size:14px}
 .bars{display:grid;gap:8px}
 .bar{display:grid;grid-template-columns:140px 1fr 110px;gap:10px;align-items:center;font-size:13px}
 .bar .track{height:12px;background:var(--soft);border-radius:6px;overflow:hidden}
-.bar .fill{height:100%;background:var(--c,var(--accent));border-radius:6px}
+.bar .fill{display:block;height:100%;background:var(--c,var(--accent));border-radius:6px}
 .bar .n{text-align:right;font-weight:700}
 .vbars{display:flex;align-items:flex-end;gap:10px;height:180px;padding-top:10px}
 .vbars div{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
@@ -208,3 +208,4 @@ table.pt{width:100%;border-collapse:collapse;font-size:14px}
 .gate-key{font-size:15px;letter-spacing:.06em;word-break:break-all}
 .gate-codes{list-style:none;padding:0;margin:18px 0 22px;display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .gate-codes code{display:block;text-align:center;font-size:17px;letter-spacing:.08em;padding:10px;border-radius:10px;background:rgba(255,255,255,.08)}
+.ad-lines{margin:8px 0 12px;padding-left:20px;display:grid;gap:6px;font-size:15px}

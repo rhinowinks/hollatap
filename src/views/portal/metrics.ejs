@@ -1,0 +1,70 @@
+<%- include('_top') %><%- include('_head') %>
+<% const fmt = (n) => Number(n || 0).toLocaleString('en-NG'); const pct = (a, b) => b ? Math.round(100 * a / b) + '%' : '-'; const cur = rows[0], prev = rows[1]; %>
+<p class="small muted" style="margin:-6px 0 18px"><%= trackingSince ? 'Monthly card activity has been recorded since ' + new Date(trackingSince).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) + '.' : 'Monthly card activity starts recording now.' %> Card view and save totals below go back to launch. Bots and link previews (WhatsApp, Facebook) are not counted. <a href="/admin/metrics.csv">Download as CSV</a></p>
+
+<div class="tiles">
+  <% [['People registered', allTime.users, allTime.withCard + ' made a card (' + pct(allTime.withCard, allTime.users) + ')'],
+      ['Cards', allTime.cards, allTime.nfcLinked + ' linked to an NFC card'],
+      ['Card views, all time', allTime.views, cur.views + ' this month'],
+      ['Contacts saved', allTime.saves, cur.saves + ' this month'],
+      ['Details shared with card holders', allTime.leads, cur.leads + ' this month'],
+      ['Cards shared by owners', allTime.shares, cur.shares + ' this month'],
+      ['Card updates', allTime.updates, cur.updates + ' this month'],
+      ['Website visitors this month', cur.visitors, fmt(cur.pageviews) + ' page views']].forEach(([l, n, sub]) => { %>
+  <div class="tile"><div class="k"><%= l %></div><div class="v"><%= fmt(n) %></div><div class="d"><%= sub %></div></div>
+  <% }) %>
+</div>
+
+<div class="panel"><h2>Month by month</h2>
+  <div class="tw"><table class="pt"><thead><tr><th>Measure</th><% rows.slice(0, 6).forEach(r => { %><th style="text-align:right"><%= r.label %></th><% }) %></tr></thead><tbody>
+  <% METRIC_COLS.forEach(([k, l]) => { %><tr><td<%= l.startsWith('of which') ? ' class=small style=padding-left:22px' : '' %>><%= l %></td><% rows.slice(0, 6).forEach(r => { %><td style="text-align:right"><%= fmt(r[k]) %></td><% }) %></tr><% }) %>
+  </tbody></table></div>
+  <p class="small muted">Change from last month: sign-ups <%= prev.signups ? (cur.signups >= prev.signups ? '+' : '') + Math.round(100 * (cur.signups - prev.signups) / prev.signups) + '%' : 'n/a' %>, card views <%= prev.views ? (cur.views >= prev.views ? '+' : '') + Math.round(100 * (cur.views - prev.views) / prev.views) + '%' : 'n/a' %>. The CSV has all 12 months.</p>
+</div>
+
+<div class="panel"><h2>What's on the cards</h2>
+  <p class="small muted">Counted from every card's website, links and bio. A card counts once per item.</p>
+  <div class="grid3">
+    <div><h3 style="font-size:15px">Social and links</h3><div class="bars">
+      <% const sm = Math.max(1, ...Object.values(content.social)); Object.entries(content.social).sort((a, b) => b[1] - a[1]).forEach(([n, v]) => { %><div class="bar" style="grid-template-columns:150px 1fr 40px"><span><%= n %></span><span class="track"><span class="fill" style="width:<%= Math.round(100 * v / sm) %>%"></span></span><span class="n"><%= v %></span></div><% }) %>
+    </div></div>
+    <div><h3 style="font-size:15px">Selling online</h3>
+      <p style="font-size:28px;font-weight:800;margin:4px 0"><%= fmt(content.store) %> <span class="small muted" style="font-weight:400">cards (<%= pct(content.store, content.cards) %>)</span></p>
+      <p class="small muted">Cards with a shop, store, order, menu, catalogue or delivery link, or a shop platform (Selar, Bumpa, Jumia, Konga, Paystack, WhatsApp catalogue, Linktree, Mainstack, Shopify and similar). Good prospects for Pro card modes and promotions.</p>
+    </div>
+    <div><h3 style="font-size:15px">Card details</h3><div class="bars">
+      <% [['Logo or photo', content.withLogo], ['Company name', content.withCompany], ['Phone or WhatsApp', content.withWhatsApp], ['Website', content.withWebsite], ['Address', content.withAddress], ['Short bio', content.withBio], ['At least one link', content.withLinks], ['Company (Teams) cards', content.teamCards]].forEach(([n, v]) => { %><div class="bar" style="grid-template-columns:150px 1fr 54px"><span><%= n %></span><span class="track"><span class="fill" style="width:<%= content.cards ? Math.round(100 * v / content.cards) : 0 %>%"></span></span><span class="n"><%= v %></span></div><% }) %>
+    </div><p class="small muted"><%= fmt(content.totalLinks) %> links in total.</p></div>
+  </div>
+</div>
+
+<div class="grid3">
+  <% const panelBars = (title, rowsIn, key, labelFn, note) => { const m = Math.max(1, ...rowsIn.map(r => Number(r.n))); %>
+  <div class="panel"><h2><%= title %></h2><% if (!rowsIn.length) { %><p class="empty">No data yet.</p><% } %>
+    <div class="bars"><% rowsIn.forEach(r => { %><div class="bar" style="grid-template-columns:130px 1fr 48px"><span><%= labelFn(r[key]) %></span><span class="track"><span class="fill" style="width:<%= Math.round(100 * Number(r.n) / m) %>%"></span></span><span class="n"><%= fmt(r.n) %></span></div><% }) %></div>
+    <% if (note) { %><p class="small muted"><%= note %></p><% } %>
+  </div><% }; %>
+  <% panelBars('How cards are opened', viewSrc, 'src', (s) => ({ qr: 'QR scan', nfc: 'NFC tap', link: 'Link (WhatsApp, social, email)', 'qr-mode': 'QR, card mode', 'nfc-mode': 'NFC, card mode', 'link-mode': 'Link, card mode' })[s] || s || 'Unknown', 'Since tracking began.') %>
+  <% panelBars('How owners share', shareBreak, 'kind', (s) => ({ share_whatsapp: 'Sent on WhatsApp', share_link: 'Opened their link', share_signature: 'Email signature', qr_png: 'QR downloaded (PNG)', qr_svg: 'QR downloaded (print)' })[s] || s) %>
+  <% panelBars('Buttons people tap on cards', clickBreak, 'kind', (s) => ({ click_call: 'Call', click_email: 'Email', click_website: 'Website', click_map: 'Map', click_whatsapp: 'WhatsApp', click_link: 'Other links' })[s] || s) %>
+  <% panelBars('Where sign-ups came from', signupSources, 'signup_source', (s) => s || 'Before tracking', 'First website visit before signing up.') %>
+  <% panelBars('Website traffic sources, this month', trafficSources, 'source', (s) => s, 'From links, search engines and utm_source tags.') %>
+  <% panelBars('Top website pages, this month', topPages, 'path', (s) => s, null) %>
+</div>
+<div class="panel"><h2>Sign-ups by industry</h2>
+  <div class="bars"><% const im = Math.max(1, ...byIndustry.map(r => Number(r.n))); byIndustry.forEach(r => { %><div class="bar" style="grid-template-columns:180px 1fr 48px"><span><%= r.industry || 'Not given' %></span><span class="track"><span class="fill" style="width:<%= Math.round(100 * Number(r.n) / im) %>%"></span></span><span class="n"><%= fmt(r.n) %></span></div><% }) %></div>
+</div>
+
+<div class="panel"><h2>Numbers for adverts and posts</h2>
+  <p class="small muted">Copy these into posts. Use round numbers and update them monthly.</p>
+  <ul class="ad-lines">
+    <li><%= fmt(allTime.users) %> professionals and businesses have joined HollaTap.</li>
+    <li>HollaTap cards have been opened <%= fmt(allTime.views) %> times.</li>
+    <li><%= fmt(allTime.saves) %> contacts saved to phones with one tap.</li>
+    <li><%= fmt(allTime.leads) %> people have shared their details with a HollaTap card holder.</li>
+    <% if (content.store) { %><li><%= fmt(content.store) %> businesses use their HollaTap card to sell online.</li><% } %>
+    <% if (content.social.LinkedIn) { %><li><%= fmt(content.social.LinkedIn) %> professionals link their LinkedIn on HollaTap.</li><% } %>
+  </ul>
+  <p class="small muted">Tip: when you post a link to hollatap.com on a free platform, add <code>?utm_source=</code> and the platform name (for example <code>hollatap.com/?utm_source=facebook</code>) so its visits and sign-ups show up above.</p>
+</div>
+<%- include('_bottom') %>

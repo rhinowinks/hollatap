@@ -15,17 +15,17 @@
   </div>
   <% if (card.bio) { %><p class="hc-bio" style="padding-top:14px"><%= card.bio %></p><% } %>
   <div class="hc-body">
-    <% if (card.phone) { %><a class="hc-row" href="tel:<%= card.phone.replace(/[^\d+]/g,'') %>"><%- include('icon', {name:'phone'}) %><span><%= card.phone %></span></a><% } %>
-    <% if (card.email) { %><a class="hc-row" href="mailto:<%= card.email %>"><%- include('icon', {name:'mail'}) %><span><%= card.email %></span></a><% } %>
-    <% if (card.website) { %><a class="hc-row" href="<%= card.website %>" target="_blank" rel="noopener nofollow"><%- include('icon', {name:'web'}) %><span><%= card.website.replace(/^https?:\/\//,'').replace(/\/$/,'') %></span></a><% } %>
-    <% if (card.address) { %><a class="hc-row" href="https://www.google.com/maps/search/?api=1&query=<%= encodeURIComponent(card.address) %>" target="_blank" rel="noopener"><%- include('icon', {name:'map'}) %><span><%= card.address %></span></a><% } %>
+    <% if (card.phone) { %><a class="hc-row" data-t="click_call" href="tel:<%= card.phone.replace(/[^\d+]/g,'') %>"><%- include('icon', {name:'phone'}) %><span><%= card.phone %></span></a><% } %>
+    <% if (card.email) { %><a class="hc-row" data-t="click_email" href="mailto:<%= card.email %>"><%- include('icon', {name:'mail'}) %><span><%= card.email %></span></a><% } %>
+    <% if (card.website) { %><a class="hc-row" data-t="click_website" href="<%= card.website %>" target="_blank" rel="noopener nofollow"><%- include('icon', {name:'web'}) %><span><%= card.website.replace(/^https?:\/\//,'').replace(/\/$/,'') %></span></a><% } %>
+    <% if (card.address) { %><a class="hc-row" data-t="click_map" href="https://www.google.com/maps/search/?api=1&query=<%= encodeURIComponent(card.address) %>" target="_blank" rel="noopener"><%- include('icon', {name:'map'}) %><span><%= card.address %></span></a><% } %>
   </div>
-  <% if (links.length) { %><div class="hc-links"><% links.forEach(l => { %><a href="<%= l.url %>" target="_blank" rel="noopener nofollow"><%= l.label %></a><% }) %></div><% } %>
+  <% if (links.length) { %><div class="hc-links"><% links.forEach(l => { %><a data-t="click_link" href="<%= l.url %>" target="_blank" rel="noopener nofollow"><%= l.label %></a><% }) %></div><% } %>
   <div class="hc-actions">
     <a class="hc-save" href="/<%= card.slug %>/contact.vcf">Save contact</a>
     <div class="hc-secondary">
-      <% if (wa) { %><a href="https://wa.me/<%= wa %>" target="_blank" rel="noopener"><%- include('icon', {name:'wa'}) %> WhatsApp</a><% } else if (card.phone) { %><a href="tel:<%= card.phone.replace(/[^\d+]/g,'') %>">Call</a><% } %>
-      <% if (leadsOpen) { %><a href="#share-back">Share my details</a><% } %>
+      <% if (wa) { %><a data-t="click_whatsapp" href="https://wa.me/<%= wa %>" target="_blank" rel="noopener"><%- include('icon', {name:'wa'}) %> WhatsApp</a><% } else if (card.phone) { %><a data-t="click_call" href="tel:<%= card.phone.replace(/[^\d+]/g,'') %>">Call</a><% } %>
+      <% if (leadsOpen) { %><a data-t="open_share_back" href="#share-back">Share my details</a><% } %>
     </div>
   </div>
   <% if (footer) { %><div class="hc-foot"><img src="/brand/hollatap-mark-colour.svg" alt="">Made free with <a href="<%= config.baseUrl %>/?utm_source=card">HollaTap</a> · <a href="<%= config.baseUrl %>/login">Get yours</a></div><% } %>

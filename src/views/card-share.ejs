@@ -2,12 +2,12 @@
 <section class="section"><div class="wrap grid c2" style="align-items:start">
   <div>
     <h1 style="font-size:32px">Share your card</h1>
-    <p class="muted">Your link: <a href="<%= url %>" target="_blank"><%= url.replace(/^https?:\/\//,'') %></a></p>
+    <p class="muted">Your link: <a data-t="share_link" href="<%= url %>" target="_blank"><%= url.replace(/^https?:\/\//,'') %></a></p>
     <input type="text" readonly value="<%= url %>" data-copy aria-label="Card link">
     <div class="btn-row" style="margin-top:16px">
       <a class="btn primary" href="/cards/<%= card.id %>/qr.png">Download QR (PNG)</a>
       <a class="btn" href="/cards/<%= card.id %>/qr.svg">Download QR (SVG, for print)</a>
-      <a class="btn" href="https://wa.me/?text=<%= encodeURIComponent('My contact card: ' + url) %>" target="_blank" rel="noopener">Send on WhatsApp</a>
+      <a class="btn" data-t="share_whatsapp" href="https://wa.me/?text=<%= encodeURIComponent('My contact card: ' + url) %>" target="_blank" rel="noopener">Send on WhatsApp</a>
     </div>
     <hr>
     <h2 style="font-size:22px">Printing tips</h2>
@@ -20,4 +20,5 @@
   <div class="qr-box" style="margin:0 auto"><%- qrSvg %><p class="small muted" style="text-align:center;margin:8px 0 0">Scan to test</p></div>
 </div></section>
 <script src="/js/ui.js?v=<%= v %>"></script>
+<script src="/js/track.js?v=<%= v %>" data-card="<%= card.id %>" data-csrf="<%= csrf %>"></script>
 <%- include('partials/footer') %>

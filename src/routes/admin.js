@@ -619,6 +619,87 @@ router.get('/admin/reports', need('reports'), async (req, res) => {
   });
 });
 
+// ---------- growth metrics ----------
+const metricsLib = require('../lib/metrics');
+const REAL_USERS = (q) => q.whereNot('users.email', 'like', '%@example.com');
+function monthsBack(n) {
+  const out = []; const d = new Date(); d.setUTCDate(1); d.setUTCHours(0, 0, 0, 0);
+  for (let i = 0; i < n; i++) {
+    const start = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - i, 1));
+    const end = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1));
+    out.push({ key: start.toISOString().slice(0, 7), start, end, label: start.toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' }) });
+  }
+  return out;
+}
+const ev = (kinds, m, srcLike) => {
+  const q = db('card_events').whereIn('kind', [].concat(kinds)).where('created_at', '>=', m.start).where('created_at', '<', m.end);
+  if (srcLike) q.where('src', 'like', `${srcLike}%`);
+  return count(q);
+};
+const SHARE_KINDS = ['share_whatsapp', 'share_link', 'share_signature', 'qr_png', 'qr_svg'];
+const CLICK_KINDS = ['click_call', 'click_email', 'click_website', 'click_map', 'click_whatsapp', 'click_link'];
+async function monthRow(m) {
+  const pv = await db('site_daily').where('day', 'like', `${m.key}%`).sum({ s: 'views' }).first();
+  const vis = await db('site_visitors').where({ month: m.key }).countDistinct({ n: 'hash' }).first();
+  return {
+    month: m.key, label: m.label,
+    signups: await count(REAL_USERS(db('users')).where('created_at', '>=', m.start).where('created_at', '<', m.end)),
+    cards: await count(db('cards').where('created_at', '>=', m.start).where('created_at', '<', m.end)),
+    views: await ev('view', m), qr: await ev('view', m, 'qr'), nfc: await ev('view', m, 'nfc'),
+    saves: await ev('save', m),
+    leads: await count(db('leads').where('created_at', '>=', m.start).where('created_at', '<', m.end)),
+    shares: await ev(SHARE_KINDS, m),
+    updates: await ev('update', m),
+    clicks: await ev(CLICK_KINDS, m),
+    paid: await count(db('payments').where({ status: 'success', is_demo: false }).where('paid_at', '>=', m.start).where('paid_at', '<', m.end)),
+    pageviews: Number((pv && pv.s) || 0), visitors: Number((vis && vis.n) || 0),
+  };
+}
+const METRIC_COLS = [['signups', 'Sign-ups'], ['cards', 'Cards made'], ['views', 'Card views'], ['qr', 'of which QR scans'], ['nfc', 'of which NFC taps'], ['saves', 'Contacts saved'], ['leads', 'Details shared with card holders'], ['shares', 'Cards shared by owners'], ['updates', 'Card updates'], ['clicks', 'Button taps on cards'], ['paid', 'Payments'], ['pageviews', 'Website page views'], ['visitors', 'Website visitors']];
+
+router.get('/admin/metrics', need('reports'), async (req, res) => {
+  const months = monthsBack(12);
+  const rows = [];
+  for (const m of months) rows.push(await monthRow(m));
+  const thisMonth = months[0].key;
+  const users = await count(REAL_USERS(db('users')));
+  const withCard = await count(REAL_USERS(db('users')).whereIn('id', db('cards').select('user_id')));
+  const payers = await count(REAL_USERS(db('users')).whereIn('id', db('payments').where({ status: 'success', is_demo: false }).select('user_id')));
+  const totals = await db('cards').sum({ v: 'views', s: 'saves' }).first();
+  const shareBreak = await db('card_events').whereIn('kind', SHARE_KINDS).select('kind').count({ n: '*' }).groupBy('kind');
+  const clickBreak = await db('card_events').whereIn('kind', CLICK_KINDS).select('kind').count({ n: '*' }).groupBy('kind');
+  const viewSrc = await db('card_events').where({ kind: 'view' }).select('src').count({ n: '*' }).groupBy('src');
+  const signupSources = await REAL_USERS(db('users')).select('signup_source').count({ n: '*' }).groupBy('signup_source').orderBy('n', 'desc').limit(15);
+  const trafficSources = await db('site_sources').where('day', 'like', `${thisMonth}%`).select('source').sum({ n: 'views' }).groupBy('source').orderBy('n', 'desc').limit(15);
+  const topPages = await db('site_daily').where('day', 'like', `${thisMonth}%`).select('path').sum({ n: 'views' }).groupBy('path').orderBy('n', 'desc').limit(15);
+  const byIndustry = await REAL_USERS(db('users')).select('industry').count({ n: '*' }).groupBy('industry').orderBy('n', 'desc').limit(12);
+  const content = await metricsLib.contentStats();
+  const allTime = {
+    users, withCard, payers, cards: content.cards,
+    views: Number(totals.v || 0), saves: Number(totals.s || 0),
+    leads: await count(db('leads')),
+    shares: await count(db('card_events').whereIn('kind', SHARE_KINDS)),
+    updates: await count(db('card_events').where({ kind: 'update' })),
+    nfcLinked: await count(db('nfc_tags').whereNotNull('card_id')),
+    pageviews: Number(((await db('site_daily').sum({ s: 'views' }).first()) || {}).s || 0),
+  };
+  const since = await db('card_events').min({ d: 'created_at' }).first();
+  page(res, 'metrics', 'Growth metrics', {
+    section: 'biz', intro: 'Everything we can count about HollaTap, month by month. Use these numbers in adverts and posts.',
+    rows, METRIC_COLS, allTime, content, shareBreak, clickBreak, viewSrc, signupSources, trafficSources, topPages, byIndustry, trackingSince: since && since.d,
+  });
+});
+
+router.get('/admin/metrics.csv', need('reports'), async (req, res) => {
+  const rows = [];
+  for (const m of monthsBack(12)) rows.push(await monthRow(m));
+  const head = ['Month', ...METRIC_COLS.map(([, l]) => l)];
+  const lines = [head, ...rows.map((r) => [r.month, ...METRIC_COLS.map(([k]) => r[k])])].map((l) => l.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','));
+  await db('audit').insert({ event: 'metrics_export', user_id: req.user.id, detail: '' });
+  res.setHeader('Content-Disposition', `attachment; filename="hollatap-metrics-${new Date().toISOString().slice(0, 10)}.csv"`);
+  res.type('text/csv').send(lines.join('\n'));
+});
+
 // ---------- staff ----------
 router.get('/admin/staff', need('staff'), async (req, res) => {
   page(res, 'staff', 'Staff & roles', { section: 'staff', intro: 'Who can use the Team Portal. Staff log in at hollatap.com/login with their email; they get a code by email each time.', staff: await staffList() });

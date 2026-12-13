@@ -30,7 +30,7 @@ async function sendCode(email, purpose) {
   return true;
 }
 
-async function createUser(email, { industry, optIn, ref, username, passwordHash, googleSub } = {}) {
+async function createUser(email, { industry, optIn, ref, username, passwordHash, googleSub, source, landing } = {}) {
   let referredBy = null;
   if (ref) {
     const r = await db('users').where({ ref_code: ref }).first();
@@ -52,6 +52,8 @@ async function createUser(email, { industry, optIn, ref, username, passwordHash,
       password_hash: passwordHash || null,
       password_set_at: passwordHash ? new Date() : null,
       google_sub: googleSub || null,
+      signup_source: source ? String(source).slice(0, 40) : (referredBy ? 'referral' : 'direct'),
+      signup_landing: landing ? String(landing).slice(0, 200) : null,
     })
     .returning('id');
   const id = typeof created === 'object' ? created.id : created;
@@ -242,7 +244,7 @@ router.post('/verify', async (req, res) => {
       user = await db('users').where({ id: user.id }).first();
     } else {
       isNew = true;
-      user = await createUser(email, { optIn: p.optIn, ref: req.session.ref, username: p.username, passwordHash: p.pw });
+      user = await createUser(email, { optIn: p.optIn, ref: req.session.ref, username: p.username, passwordHash: p.pw, source: req.session.firstSrc, landing: req.session.firstLanding });
     }
     await db('audit').insert({ event: 'company_login_set', user_id: user.id, detail: p.username });
     startSession(req, user, p.keep90);
@@ -254,7 +256,7 @@ router.post('/verify', async (req, res) => {
     if (!user || user.id !== p.uid) return fail('Something went wrong. Start again from Log in.');
   } else if (!user) {
     isNew = true;
-    user = await createUser(email, { industry: p.industry, optIn: p.optIn, ref: req.session.ref });
+    user = await createUser(email, { industry: p.industry, optIn: p.optIn, ref: req.session.ref, source: req.session.firstSrc, landing: req.session.firstLanding });
   }
   const next = startSession(req, user, p.keep90);
   if (isNew) req.session.flash = { type: 'success', text: `Welcome to HollaTap. You have ${config.pricing.trialDays} days of Pro free; no card needed.` };
@@ -313,7 +315,7 @@ router.get('/auth/google/callback', async (req, res) => {
   let isNew = false;
   if (!user) {
     isNew = true;
-    user = await createUser(email, { ref: req.session.ref, googleSub: info.sub });
+    user = await createUser(email, { ref: req.session.ref, googleSub: info.sub, source: req.session.firstSrc, landing: req.session.firstLanding });
     if (info.name) await db('users').where({ id: user.id }).update({ name: String(info.name).slice(0, 120) });
   } else if (!user.google_sub) {
     await db('users').where({ id: user.id }).update({ google_sub: info.sub });

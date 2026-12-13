@@ -88,6 +88,7 @@ app.use((req, res, next) => {
   res.locals.isAdmin = !!require('./lib/crm').roleOf(req.user);
   next();
 });
+app.use(require('./lib/metrics').middleware);
 app.use(csrf);
 app.use(require('./lib/antibot').locals);
 
