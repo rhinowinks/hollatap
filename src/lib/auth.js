@@ -47,6 +47,7 @@ async function effectivePlan(user) {
     if (team && isFuture(team.paid_until)) return 'team';
   }
   if (user.plan === 'pro' && isFuture(user.plan_expires_at)) return 'pro';
+  if (user.plan === 'paused') return 'pro'; // their own Pro is on hold while in a team; never left worse off if the team lapses
   if (isFuture(user.trial_ends_at)) return 'pro';
   return 'free';
 }

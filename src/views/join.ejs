@@ -1,0 +1,49 @@
+<%- include('partials/header') %>
+<section class="section"><div class="narrow" style="max-width:620px">
+  <h1 style="font-size:30px">Join <%= team.name %> on HollaTap</h1>
+  <p class="muted"><%= team.name %> invited <b><%= inv.email %></b> to a company card.</p>
+
+  <% if (step === 'signin') { %>
+  <div class="card-box">
+    <h2 style="font-size:20px">Sign in to accept</h2>
+    <p>If you already use HollaTap, sign in with that account and you'll keep your card, contacts and history.</p>
+    <div class="btn-row" style="flex-direction:column;align-items:stretch">
+      <a class="btn primary" href="/login?email=<%= encodeURIComponent(inv.email) %>">Continue as <%= inv.email %></a>
+      <a class="btn" href="/login">I use a different email on HollaTap</a>
+    </div>
+    <p class="small muted" style="margin-top:12px">With a different email, we'll send a code to <%= inv.email %> to confirm it's yours.</p>
+  </div>
+
+  <% } else if (step === 'prove') { %>
+  <div class="card-box">
+    <h2 style="font-size:20px">Confirm your work email</h2>
+    <p>You're signed in as <b><%= user.email %></b>. To link this account to <b><%= inv.email %></b>, enter the code we send there.</p>
+    <% if (!sent) { %>
+    <form method="post" action="/join/<%= inv.token %>/code"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn primary" type="submit">Send a code to <%= inv.email %></button></form>
+    <% } else { %>
+    <form method="post" action="/join/<%= inv.token %>/verify" class="field"><input type="hidden" name="_csrf" value="<%= csrf %>">
+      <label for="jc">Code from the email</label><input id="jc" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required style="max-width:200px">
+      <div class="btn-row" style="margin-top:12px"><button class="btn primary" type="submit">Confirm</button></div></form>
+    <form method="post" action="/join/<%= inv.token %>/code"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn link small" type="submit">Send a new code</button></form>
+    <% } %>
+    <form method="post" action="/logout" class="small muted" style="margin-top:12px"><input type="hidden" name="_csrf" value="<%= csrf %>">Wrong account? <button class="btn link small" type="submit">Sign out</button> and sign in with <%= inv.email %>.</form>
+  </div>
+
+  <% } else { %>
+  <form method="post" action="/join/<%= inv.token %>" class="card-box">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <h2 style="font-size:20px">Which card should be your company card?</h2>
+    <% if (cards.length) { %>
+    <p>Pick a card you already have. It keeps its link, QR code and tap card, so nothing you've printed or shared goes out of date. It takes on <%= team.name %>'s design while you're with them, and comes back to you as it was if you leave.</p>
+    <% cards.forEach((c, i) => { %>
+      <label class="check" style="padding:12px;border:1px solid var(--border);border-radius:12px;margin-bottom:8px;align-items:flex-start"><input type="radio" name="card" value="<%= c.id %>" <%= i === 0 ? 'checked' : '' %>>
+        <span><b><%= c.full_name %></b><%= c.job_title ? ', ' + c.job_title : '' %><br><span class="small muted"><%= config.baseUrl.replace(/^https?:\/\//, '') %>/<%= c.slug %> · <%= c.views %> views</span></span></label>
+    <% }) %>
+    <label class="check" style="padding:12px;border:1px solid var(--border);border-radius:12px;margin-bottom:8px"><input type="radio" name="card" value="0"> <span>Start a new company card and keep my cards as they are</span></label>
+    <% } else { %><input type="hidden" name="card" value="0"><p>We'll make your company card now. You can check the details straight after.</p><% } %>
+    <% if (proLeft) { %><div class="flash success" style="margin:14px 0">You pay for HollaTap Pro. While you're with <%= team.name %>, your company covers it, so your own Pro is paused with <b><%= proLeft %> days</b> kept for you. If you leave, those days start again.</div><% } %>
+    <button class="btn primary" type="submit" style="width:100%">Join <%= team.name %></button>
+  </form>
+  <% } %>
+</div></section>
+<%- include('partials/footer') %>

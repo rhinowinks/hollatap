@@ -300,7 +300,7 @@ async function runReminders(now = new Date()) {
   };
   let sent = 0;
   for (const [key, , subject, body] of REMINDERS) {
-    const users = await groups[key].where({ is_demo: false }).limit(2000);
+    const users = await groups[key].where({ is_demo: false }).whereNull('team_id').limit(2000); // team members are covered by their company
     for (const u of users) {
       const stamp = `${key}:${String(key.startsWith('trial') ? u.trial_ends_at && new Date(u.trial_ends_at).toISOString() : u.plan_expires_at && new Date(u.plan_expires_at).toISOString()).slice(0, 10)}`;
       if (u.last_reminder === stamp) continue;

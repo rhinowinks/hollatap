@@ -299,9 +299,11 @@ async function pngLogo() {
     assert(inv);
     const staff = new Client();
     r = await staff.get(`/join/${inv.token}`);
-    assert(r.location.startsWith('/login?email='));
+    assert(/Continue as staff1@nipcogas.com/.test(r.text), 'invite page asks them to sign in');
     await staff.login('staff1@nipcogas.com');
     r = await staff.get(`/join/${inv.token}`);
+    assert(/Join NIPCO Gas/.test(r.text), 'choose step');
+    r = await staff.post(`/join/${inv.token}`, { card: '0' }, `/join/${inv.token}`);
     assert.strictEqual(r.location, '/dashboard');
     const scard = await db('cards').where({ email: 'staff1@nipcogas.com' }).first();
     assert.strictEqual(scard.team_id, team.id);
@@ -311,6 +313,41 @@ async function pngLogo() {
     const tpay = await db('payments').where({ reference: tref }).first();
     assert.strictEqual(tpay.amount_naira, 25 * 30000);
     await boss.post(`/pay/simulate/${tref}`, {}, `/pay/simulate/${tref}`);
+    {
+      // An existing paying Pro user signed up with Gmail joins with their work email: keeps their card, Pro is paused,
+      // and on leaving the card comes back with its own design and the Pro days restart.
+      await boss.postMultipart('/teams/invite', { emails: 'chidi@nipcogas.com, Chidi Obi, Engineer' }, '/teams');
+      const inv2 = await db('invites').where({ email: 'chidi@nipcogas.com' }).first();
+      const chidi = new Client();
+      await chidi.login('chidi.obi@gmail.com');
+      await chidi.postMultipart('/cards', { full_name: 'Chidi Obi', phone: '08030001111', template: 'bold', accent: '#7A1F3D' }, '/cards/new');
+      const cu = await db('users').where({ email: 'chidi.obi@gmail.com' }).first();
+      await db('users').where({ id: cu.id }).update({ plan: 'pro', plan_expires_at: new Date(Date.now() + 200 * 864e5) });
+      const own = await db('cards').where({ user_id: cu.id }).first();
+      const tl = await boss.get('/teams');
+      assert(/Already on HollaTap, Pro until [^<]+\(paused when they join\)/.test(tl.text), 'admin sees who is already on HollaTap and paying');
+      let jr = await chidi.get(`/join/${inv2.token}`);
+      assert(/Confirm your work email/.test(jr.text), 'different email must be proved');
+      await chidi.post(`/join/${inv2.token}/code`, {}, `/join/${inv2.token}`);
+      const cm = mailer.sentLog.filter((m) => m.to === 'chidi@nipcogas.com').pop();
+      const jcode = cm.subject.match(/^(\d{6})/)[1];
+      await chidi.post(`/join/${inv2.token}/verify`, { code: jcode }, `/join/${inv2.token}`);
+      jr = await chidi.get(`/join/${inv2.token}`);
+      assert(/Which card should be your company card/.test(jr.text) && /200 days|199 days/.test(jr.text), 'choose a card; Pro pause explained');
+      jr = await chidi.post(`/join/${inv2.token}`, { card: String(own.id) }, `/join/${inv2.token}`);
+      assert.strictEqual(jr.location, '/dashboard');
+      const moved = await db('cards').where({ id: own.id }).first();
+      assert(moved.team_id === team.id && moved.slug === own.slug && moved.accent === '#1A7F37' && moved.was_personal, 'own card moved in, same link, company design');
+      let cu2 = await db('users').where({ id: cu.id }).first();
+      assert(cu2.plan === 'paused' && cu2.pro_paused_days >= 199, 'Pro paused');
+      assert.strictEqual(await require('../src/lib/auth').effectivePlan(cu2), 'team');
+      await boss.post(`/teams/members/${cu.id}/remove`, {}, '/teams');
+      const back2 = await db('cards').where({ id: own.id }).first();
+      assert(back2.team_id === null && back2.active && back2.accent === '#7A1F3D' && back2.template === 'bold' && back2.slug === own.slug, 'card given back with its own design');
+      cu2 = await db('users').where({ id: cu.id }).first();
+      assert(cu2.plan === 'pro' && new Date(cu2.plan_expires_at) > new Date(Date.now() + 198 * 864e5), 'Pro days restarted');
+      ok('existing Pro user joins a team with a different email: card moved, Pro paused, card and Pro returned on leaving');
+    }
     const order = await db('nfc_orders').where({ team_id: team.id, kind: 'included' }).first();
     assert.strictEqual(order.quantity, 5, 'only 5 free NFC cards for a 25-staff team');
     r = await boss.post('/checkout/team', { qty: '25' }, '/checkout/team?qty=25');

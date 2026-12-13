@@ -41,15 +41,15 @@
         <button class="btn primary" type="submit">Send invitations</button>
       </form>
       <% if (invites.length) { %><div class="card-box" style="margin-top:16px"><h3>Pending invitations</h3>
-        <% invites.forEach(i => { %><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)"><span class="small"><%= i.email %></span><form method="post" action="/teams/invites/<%= i.id %>/cancel"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn small" type="submit">Cancel</button></form></div><% }) %>
+        <% invites.forEach(i => { %><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)"><span class="small"><%= i.email %><br><span class="muted"><%= i.status %></span></span><form method="post" action="/teams/invites/<%= i.id %>/cancel"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn small" type="submit">Cancel</button></form></div><% }) %>
       </div><% } %>
     </div>
   </div>
 
   <h2 style="font-size:22px;margin-top:32px">Staff</h2>
   <div class="table-wrap"><table class="data"><thead><tr><th>Email</th><th>Name</th><th>Role</th><th>Card</th><th></th></tr></thead><tbody>
-  <% members.forEach(m => { const c = cards.find(x => x.user_id === m.id); %><tr><td><%= m.email %></td><td><%= m.name || '' %></td><td><%= m.id === team.owner_id ? 'Owner' : (m.team_role || 'member') %></td><td><% if (c) { %><a href="/<%= c.slug %>" target="_blank">/<%= c.slug %></a> · <%= c.views %> views<% } else { %>—<% } %></td>
-  <td><% if (m.id !== team.owner_id) { %><form method="post" action="/teams/members/<%= m.id %>/remove" data-confirm="Remove <%= m.email %>? Their company card will be switched off."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn small danger" type="submit">Remove</button></form><% } %></td></tr><% }) %>
+  <% members.forEach(m => { const c = cards.find(x => x.user_id === m.id); %><tr><td><%= m.email %><% if (m.plan === 'paused') { %><br><span class="small muted">Own Pro paused, <%= m.pro_paused_days %> days kept</span><% } %></td><td><%= m.name || '' %></td><td><%= m.id === team.owner_id ? 'Owner' : (m.team_role || 'member') %></td><td><% if (c) { %><a href="/<%= c.slug %>" target="_blank">/<%= c.slug %></a> · <%= c.views %> views<% } else { %>—<% } %></td>
+  <td><% if (m.id !== team.owner_id) { %><form method="post" action="/teams/members/<%= m.id %>/remove" data-confirm="Remove <%= m.email %>? A card they brought with them goes back to them without your design; a card you made for them is switched off."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn small danger" type="submit">Remove</button></form><% } %></td></tr><% }) %>
   </tbody></table></div>
 
   <% if (orders.length) { %>
