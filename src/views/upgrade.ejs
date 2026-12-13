@@ -14,7 +14,7 @@
       <ul><li>Up to 5 cards, no HollaTap footer</li><li>Views and saves statistics</li><li>Unlimited shared contacts + CSV export</li><li>Card modes: reviews, menu, WhatsApp, bookings</li><li>Up to 50 link buttons</li><li>No Rhinowinks promos on your cards</li></ul>
       <% if (plan === 'team') { %><p class="small muted">Included in your company plan.</p><% } else if (user && user.plan === 'pro') { %><a class="btn" href="/checkout/pro">Renew for another year</a><% } else { %><a class="btn primary" href="/checkout/pro">Get Pro</a><% } %>
     </div>
-    <div class="plan-card"><h3>Teams</h3><div class="price">₦30,000<span class="small muted">/staff/year</span></div><p class="small muted" style="margin:0">₦20,000 per staff from 50 staff. Minimum 5.</p><ul><li>Everything in Pro for every staff member</li><li>Company dashboard and locked design</li><li>Verified company badge</li><li>Bulk invite from a spreadsheet</li><li>Switch off cards when staff leave</li><li><b>NFC card included</b> for 20+ staff</li></ul><a class="btn" href="<%= user ? '/teams' : '/signup/company' %>">Set up Teams</a></div>
+    <div class="plan-card"><h3>Teams</h3><div class="price">₦30,000<span class="small muted">/staff/year</span></div><p class="small muted" style="margin:0">₦20,000 per staff from 50 staff. Minimum 5.</p><ul><li>Everything in Pro for every staff member</li><li>Company dashboard and locked design</li><li>Verified company badge</li><li>Bulk invite from a spreadsheet</li><li>Switch off cards when staff leave</li><li><b>5 free NFC cards</b> for 20+ staff</li></ul><a class="btn" href="<%= user ? '/teams' : '/signup/company' %>">Set up Teams</a></div>
   </div>
 
   <h2 style="margin-top:40px">Add-ons</h2>

@@ -36,7 +36,7 @@ const enquiryLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 10, standard
 // Mirrors the FAQ on the home page (kept here so search engines get the same answers).
 const HOME_FAQ = [
   ['How much does an NFC business card cost in Nigeria with HollaTap?', `A HollaTap NFC tap card is ${naira(config.pricing.nfcCard)}, delivered in Lagos in 2 to 3 working days. A replacement for a lost card is ${naira(config.pricing.nfcReplacement)}. The digital card with a QR code is free.`],
-  ['Can companies order branded NFC cards for staff?', `Yes. HollaTap Teams is ${naira(config.pricing.teamSeat)} per staff a year (${naira(config.pricing.teamSeat50)} from 50 staff), with one dashboard and a locked company design. Branded staff tap cards can be ordered at ${naira(config.pricing.nfcCard)} per card (included from ${config.pricing.teamCardIncludedFrom} staff). Cards are switched off when staff leave.`],
+  ['Can companies order branded NFC cards for staff?', `Yes. HollaTap Teams is ${naira(config.pricing.teamSeat)} per staff a year (${naira(config.pricing.teamSeat50)} from 50 staff), with one dashboard and a locked company design. Branded staff tap cards can be ordered at ${naira(config.pricing.nfcCard)} per card (${config.pricing.teamCardsIncluded} free for teams of ${config.pricing.teamCardIncludedFrom} or more). Cards are switched off when staff leave.`],
   ['Do the people I meet need an app?', "No. Your card opens in their phone's browser, from a QR scan or a tap. Saving you takes one tap on iPhone and Android."],
   ['Is it really free?', 'Yes. The free plan gives you 1 card with QR, link, WhatsApp button and 3 links, for as long as you want. You only pay for more cards, no HollaTap line, statistics or a tap card.'],
   ['How does the tap card work?', 'It has a small NFC chip inside. When someone holds it near the back of their phone, the phone opens your HollaTap page. The QR code on the back works for every other phone.'],
@@ -161,6 +161,16 @@ router.get('/robots.txt', (req, res) => {
   // Search engines and AI search assistants may read the public pages; cards and accounts stay private.
   const bots = ['Googlebot', 'Bingbot', 'GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'Google-Extended', 'PerplexityBot', 'ClaudeBot', 'Claude-SearchBot', 'Applebot', '*'];
   res.type('text/plain').send(bots.map((b) => [`User-agent: ${b}`, ...rules].join('\n')).join('\n\n') + `\n\nSitemap: ${config.baseUrl}/sitemap.xml\n`);
+});
+
+// Email flyers. The token stops people guessing other flyers' addresses.
+router.get('/m/:file', async (req, res) => {
+  const m = String(req.params.file).match(/^(\d+)-([a-f0-9]{16})\.(jpg|png)$/);
+  const crm = require('../lib/crm');
+  if (!m || m[2] !== crm.flyerToken(Number(m[1]))) return res.status(404).end();
+  const img = await db('mail_images').where({ id: Number(m[1]) }).first();
+  if (!img) return res.status(404).end();
+  res.set('Cache-Control', 'public, max-age=2592000, immutable').type(img.type).send(img.data);
 });
 
 router.get('/unsubscribe/:id/:token', async (req, res) => {

@@ -22,7 +22,7 @@
     <% if (perms.includes('bulk')) { %>
     <div class="panel">
       <h2>2. Write and send to the list</h2>
-      <form method="post" action="/admin/campaigns" class="pform" data-confirm="Send this message to everyone in the list now?">
+      <form method="post" action="/admin/campaigns" class="pform" enctype="multipart/form-data" data-confirm="Send this message to everyone in the list now?">
         <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="segment" value="<%= JSON.stringify(seg) %>">
         <div class="pform row">
           <div class="pf"><label for="c-name">Name for this send</label><input id="c-name" name="name" placeholder="December offer to estate agents"></div>
@@ -36,6 +36,7 @@
         </div>
         <div class="pf" data-for="email both"><label for="c-subj">Email subject</label><input id="c-subj" name="subject" maxlength="200"></div>
         <div class="pf"><label for="c-body">Message</label><textarea id="c-body" name="body" required data-sms-count="c-count" placeholder="Hi {first_name}, …"></textarea><span class="hint" id="c-count"></span><span class="hint">Use {first_name}, {company} and {offer}. With a discount, each free or trial account gets its own offer and the {offer} line (added at the end if you leave it out). Paying customers are not given a discount. Promotional emails include an unsubscribe link.</span></div>
+        <div class="pf" data-for="email both"><label for="c-fl">Flyer or picture <span class="hint">(optional, JPG or PNG up to 5 MB)</span></label><input id="c-fl" name="flyer" type="file" accept="image/jpeg,image/png,image/webp"><span class="hint">Shown under the message in the email. SMS can't carry pictures, so SMS goes as text only.</span></div>
         <% if (!Object.keys(seg).length) { %><label class="pcheck"><input type="checkbox" name="everyone" value="yes"> Send to all sign-ups in the list</label><% } %>
         <div><button class="pbtn primary" type="submit">Send now</button></div>
       </form>

@@ -4,7 +4,7 @@
   <div>
     <% occasions.forEach(o => { %>
     <div class="panel">
-      <form method="post" action="/admin/occasions" class="pform">
+      <form method="post" action="/admin/occasions" class="pform" enctype="multipart/form-data">
         <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= o.id %>">
         <div class="panel-head" style="margin:0"><h2><%= o.is_birthday ? '🎂 Birthdays' : o.name %> <span class="muted small"><%= o.is_birthday ? 'on each contact\'s birthday' : new Date('2000-' + o.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) %></span></h2>
           <label class="pcheck"><input type="checkbox" name="auto" <%= o.auto ? 'checked' : '' %>> Send automatically</label></div>
@@ -19,16 +19,20 @@
         </div>
         <div class="pf" data-for="email both"><label>Email subject</label><input name="subject" value="<%= o.subject || '' %>" placeholder="<%= o.is_birthday ? 'Happy birthday from HollaTap' : o.name %>"></div>
         <div class="pf"><label>Message</label><textarea name="body" data-sms-count="oc-<%= o.id %>"><%= o.body %></textarea><span class="hint" id="oc-<%= o.id %>"></span><% if (o.offer_pct) { %><span class="hint">Free and trial accounts also get: "<%= o.is_birthday ? 'Birthday gift' : o.name + ' offer' %>: <%= o.offer_pct %>% off HollaTap Pro until [date]. hollatap.com/upgrade"</span><% } %></div>
+        <div class="pf" data-for="email both"><label>Flyer or picture for the email <span class="hint">(optional, JPG or PNG up to 5 MB)</span></label>
+          <% if (o.flyer) { %><div style="display:flex;gap:12px;align-items:center;margin-bottom:8px"><img src="<%= o.flyer %>" alt="Current flyer" style="height:72px;border-radius:8px;border:1px solid var(--line)"><label class="pcheck"><input type="checkbox" name="remove_flyer"> Remove this picture</label></div><% } %>
+          <input name="flyer" type="file" accept="image/jpeg,image/png,image/webp"></div>
         <div style="display:flex;gap:8px;align-items:center;justify-content:space-between"><button class="pbtn sm primary" type="submit">Save</button><% if (o.last_sent_year) { %><span class="small muted">Last sent <%= o.last_sent_year %></span><% } %></div>
       </form>
       <% if (!o.is_birthday && perms.includes('bulk')) { %><form method="post" action="/admin/occasions/<%= o.id %>/delete" data-confirm="Remove <%= o.name %>?" style="margin-top:8px"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="pbtn sm danger ghost" type="submit">Remove this day</button></form><% } %>
     </div>
     <% }) %>
     <div class="panel"><h2>Add a special day</h2>
-      <form method="post" action="/admin/occasions" class="pform">
+      <form method="post" action="/admin/occasions" class="pform" enctype="multipart/form-data">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <div class="pform row"><div class="pf"><label for="o-n">Name</label><input id="o-n" name="name" placeholder="Eid al-Fitr"></div><div class="pf"><label for="o-d">Date (MM-DD)</label><input id="o-d" name="date" placeholder="03-20"></div>
         <div class="pf"><label for="o-c">Send by</label><select id="o-c" name="channel"><option value="sms">SMS</option><option value="email">Email</option><option value="both">SMS and email</option></select></div></div>
+        <div class="pf"><label for="o-fl">Flyer or picture for the email <span class="hint">(optional)</span></label><input id="o-fl" name="flyer" type="file" accept="image/jpeg,image/png,image/webp"></div>
         <div class="pf"><label for="o-b">Message</label><textarea id="o-b" name="body" placeholder="Eid Mubarak, {first_name}! From all of us at HollaTap."></textarea><span class="hint">Eid and Easter dates change each year: update the date before the day.</span></div>
         <div class="pform row"><div class="pf"><label for="o-of">Gift for free and trial accounts</label><select id="o-of" name="offer_pct"><option value="0">No discount</option><% [10, 15, 20, 25, 30].forEach(p => { %><option value="<%= p %>"><%= p %>% off Pro</option><% }) %></select></div>
         <div class="pf"><label for="o-od">Gift lasts</label><select id="o-od" name="offer_days"><% [3, 7, 14, 30].forEach(d => { %><option value="<%= d %>" <%= d === 7 ? 'selected' : '' %>><%= d %> days</option><% }) %></select></div></div>

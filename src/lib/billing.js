@@ -45,7 +45,7 @@ async function quote(user, kind, { quantity = 1, cardId, teamId } = {}) {
     label = `HollaTap Teams, ${seats} staff, 1 year`;
     meta.seats = seats;
     meta.teamId = teamId;
-    meta.cardsIncluded = seats >= P.teamCardIncludedFrom;
+    meta.cardsIncluded = seats >= P.teamCardIncludedFrom ? Math.min(seats, P.teamCardsIncluded) : 0;
   } else if (kind === 'nfc') {
     const q = Math.max(1, Math.min(500, parseInt(quantity, 10) || 1));
     base = q * P.nfcCard;
@@ -131,8 +131,10 @@ async function fulfil(reference, { paidAmountNaira } = {}) {
           verified: true,
           updated_at: now,
         });
-        if (meta.cardsIncluded) {
-          await trx('nfc_orders').insert({ user_id: user.id, team_id: team.id, quantity: meta.seats, kind: 'included', status: 'new', payment_id: pay.id });
+        // 5 free NFC cards, once per team (not again on renewal). Older payments stored true here.
+        const freeCards = meta.cardsIncluded === true ? Math.min(meta.seats || 0, P.teamCardsIncluded) : Number(meta.cardsIncluded) || 0;
+        if (freeCards && !(await trx('nfc_orders').where({ team_id: team.id, kind: 'included' }).first())) {
+          await trx('nfc_orders').insert({ user_id: user.id, team_id: team.id, quantity: freeCards, kind: 'included', status: 'new', payment_id: pay.id });
         }
       }
     } else if (pay.kind === 'nfc' || pay.kind === 'nfc_replacement') {

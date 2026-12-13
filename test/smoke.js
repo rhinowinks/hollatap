@@ -312,7 +312,11 @@ async function pngLogo() {
     assert.strictEqual(tpay.amount_naira, 25 * 30000);
     await boss.post(`/pay/simulate/${tref}`, {}, `/pay/simulate/${tref}`);
     const order = await db('nfc_orders').where({ team_id: team.id, kind: 'included' }).first();
-    assert.strictEqual(order.quantity, 25);
+    assert.strictEqual(order.quantity, 5, 'only 5 free NFC cards for a 25-staff team');
+    r = await boss.post('/checkout/team', { qty: '25' }, '/checkout/team?qty=25');
+    const tref2 = r.location.split('/').pop();
+    await boss.post(`/pay/simulate/${tref2}`, {}, `/pay/simulate/${tref2}`);
+    assert.strictEqual((await db('nfc_orders').where({ team_id: team.id, kind: 'included' })).length, 1, 'no extra free cards on renewal');
     r = await visitor.get(`/${scard.slug}`);
     assert(r.text.includes('Verified, NIPCO Gas') && !r.text.includes('Made free with'));
     const other = new Client();
@@ -625,15 +629,20 @@ async function pngLogo() {
       const fcc = await db('crm_contacts').where({ user_id: fu.id }).first();
       assert.strictEqual(fcc.phone, '08035550000', 'phone copied from the card');
       assert(fcc.sms_ok && fcc.email_ok, 'consent follows the account setting');
-      let pl = await admin.get('/admin/pipeline');
-      assert(pl.status === 200 && /Free plan/.test(pl.text) && pl.text.includes('freebie@example.com'), 'free account on the pipeline');
+      let pl = await admin.get('/admin/pipeline?stage=free&q=freebie');
+      assert(pl.status === 200 && /Free plan/.test(pl.text) && pl.text.includes('freebie@example.com'), 'free account on the pipeline, found by search');
+      assert(/Message or offer the whole stage/.test(pl.text) && /href="\/admin\/messages\?plan=free"/.test(pl.text), 'whole-stage action');
+      // bulk discount for the ticked people, then remove it again for the single-offer test below
+      let rb = await admin.post('/admin/pipeline/offer', { ids: [String(fu.id)], pct: '15', days: '3', channel: 'none' }, '/admin/pipeline?stage=free');
+      assert.strictEqual((await db('users').where({ id: fu.id }).first()).offer_pct, 15, 'bulk discount for ticked people');
+      await db('users').where({ id: fu.id }).update({ offer_pct: 0, offer_ends_at: null });
       let rr = await admin.post(`/admin/contacts/${fcc.id}/offer`, { pct: '25', days: '7', channel: 'both' }, '/admin/pipeline');
       const fu2 = await db('users').where({ id: fu.id }).first();
       assert.strictEqual(fu2.offer_pct, 25, 'offer granted');
       assert(mailer.sentLog.some((m) => m.to === 'freebie@example.com' && /25% off HollaTap Pro until/.test(m.text || '')), 'offer emailed');
       assert(await db('crm_messages').where({ contact_id: fcc.id, channel: 'sms', kind: 'offer' }).first(), 'offer texted');
-      pl = await admin.get('/admin/pipeline');
-      assert(/Discount offered/.test(pl.text), 'moves to Discount offered');
+      pl = await admin.get('/admin/pipeline?stage=offer');
+      assert(pl.text.includes('freebie@example.com') && /25% until/.test(pl.text), 'moves to Discount offered');
       let co = await fc.get('/checkout/pro');
       assert(/\(25%\)/.test(co.text), 'discount shown at checkout');
       const dash = await fc.get('/dashboard');
@@ -645,6 +654,14 @@ async function pngLogo() {
       await crmLib.runOccasions(new Date('2032-07-09T09:00:00+01:00'));
       assert((await db('users').where({ id: fu.id }).first()).offer_pct === 20, 'birthday gift granted');
       assert(mailer.sentLog.some((m) => m.to === 'freebie@example.com' && /Happy birthday/.test(m.text || '') && /Birthday gift: 20% off/.test(m.text || '')), 'birthday email with gift');
+      // a flyer on a bulk email: resized, hosted on HollaTap, shown in the email
+      await admin.postMultipart('/admin/campaigns', { segment: JSON.stringify({ q: 'freebie' }), channel: 'email', name: 'Flyer test', subject: 'Detty December offer', body: 'Hi {first_name}, see our flyer', purpose: 'promo' }, '/admin/messages', { field: 'flyer', data: await pngLogo(), type: 'image/png', name: 'flyer.png' });
+      const fm = mailer.sentLog.filter((m) => m.to === 'freebie@example.com' && m.subject === 'Detty December offer').pop();
+      const fl = fm && fm.html.match(/\/m\/(\d+-[a-f0-9]{16}\.(?:jpg|png))/);
+      assert(fl, 'flyer in the email');
+      const img = await new Client().get(`/m/${fl[1]}`);
+      assert.strictEqual(img.status, 200, 'flyer served');
+      assert.strictEqual((await new Client().get(`/m/${fl[1].replace(/-[a-f0-9]{4}/, '-0000')}`)).status, 404, 'flyer addresses cannot be guessed');
       // automatic reminders: trial ending, once
       await db('users').where({ id: fu.id }).update({ trial_ends_at: new Date(Date.now() + 2.5 * 864e5), last_reminder: null });
       await crmLib.runReminders();

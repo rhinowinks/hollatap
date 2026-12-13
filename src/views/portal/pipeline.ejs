@@ -1,32 +1,59 @@
 <%- include('_top') %><%- include('_head') %>
-<div class="board">
-  <% cols.forEach(col => { %>
-  <section class="col" aria-label="<%= col.label %>">
-    <h3><span><%= col.label %></span><span class="muted"><%= col.total.toLocaleString() %></span></h3>
-    <p class="sum"><%= col.hint %></p>
-    <% if (!col.people.length) { %><p class="empty small">Nobody here yet.</p><% } %>
-    <% col.people.forEach(u => { %>
-    <article class="dcard" style="cursor:default">
-      <a href="<%= u.contact_id ? '/admin/contacts/' + u.contact_id : '#' %>"><b><%= u.name || u.email.split('@')[0] %></b></a>
-      <div class="small muted" style="overflow-wrap:anywhere"><%= u.email %></div>
-      <div class="small muted">
-        <% if (col.key === 'trial') { %>Trial ends <%= new Date(u.trial_ends_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) %>
-        <% } else if (col.key === 'offer') { %><%= u.offer_pct %>% off until <%= new Date(u.offer_ends_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) %>
-        <% } else if (col.key === 'paid') { %>Paid until <%= new Date(u.plan_expires_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) %>
-        <% } else if (col.key === 'lapsed') { %>Ended <%= new Date(u.plan_expires_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) %>
-        <% } else { %>Joined <%= new Date(u.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) %><%= u.signup_source ? ' from ' + u.signup_source : '' %><% } %>
-      </div>
-      <% if (['new', 'trial', 'free', 'lapsed'].includes(col.key) && u.contact_id && perms.includes('messages')) { %>
-      <form method="post" action="/admin/contacts/<%= u.contact_id %>/offer" style="margin-top:8px" data-confirm="Give <%= (u.name || u.email).replace(/"/g, '') %> 20% off Pro for 7 days and tell them by SMS and email?">
-        <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="pct" value="20"><input type="hidden" name="days" value="7"><input type="hidden" name="channel" value="both">
-        <button class="pbtn sm" type="submit">Offer 20% off</button>
-      </form>
-      <% } %>
-    </article>
-    <% }) %>
-    <% if (col.total > col.people.length) { %><a class="small" href="/admin/contacts?<%= col.key === 'new' ? 'since=7' : 'plan=' + col.key %>">See all <%= col.total.toLocaleString() %></a><% } %>
-  </section>
+<%
+  const fmt = (v) => Number(v || 0).toLocaleString('en-NG');
+  const dd = (v, y) => v ? new Date(v).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(y ? { year: 'numeric' } : {}) }) : '';
+  const link = (o) => '/admin/pipeline?' + new URLSearchParams({ stage, ...(q ? { q } : {}), ...(sort !== 'newest' ? { sort } : {}), ...o }).toString();
+  const cur = stages.find(s => s.key === stage);
+  const pages = Math.max(1, Math.ceil(total / per));
+%>
+<nav class="sp-stages" aria-label="Pipeline stages">
+  <% stages.forEach(s => { %>
+  <a class="sp-stage <%= s.key === stage ? 'on' : '' %>" href="/admin/pipeline?stage=<%= s.key %>" <%= s.key === stage ? 'aria-current="page"' : '' %>>
+    <span class="sp-n"><%= fmt(s.total) %></span><span class="sp-l"><%= s.label %></span><span class="sp-h"><%= s.hint %></span>
+  </a>
   <% }) %>
+</nav>
+
+<div class="panel">
+  <form method="get" action="/admin/pipeline" class="pform row" style="align-items:end">
+    <input type="hidden" name="stage" value="<%= stage %>">
+    <div class="pf" style="flex:2"><label for="sp-q">Find someone in <%= cur.label.toLowerCase() %></label><input id="sp-q" name="q" value="<%= q %>" placeholder="Name or email"></div>
+    <div class="pf"><label for="sp-s">Order</label><select id="sp-s" name="sort"><option value="newest">Newest first</option><option value="oldest" <%= sort === 'oldest' ? 'selected' : '' %>>Oldest first</option></select></div>
+    <div><button class="pbtn" type="submit">Show</button></div>
+  </form>
 </div>
-<p class="small muted" style="margin-top:14px">Teams accounts are on the Teams and Renewals pages. Give a different discount from a person's contact page.</p>
+
+<form method="post" action="/admin/pipeline/offer" class="panel">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <div class="panel-head">
+    <h2><%= fmt(total) %> <span class="muted small"><%= q ? 'matching "' + q + '"' : 'in ' + cur.label.toLowerCase() %></span></h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <% if (perms.includes('messages')) { %><a class="pbtn sm" href="/admin/messages?<%= segment %>">Message or offer the whole stage</a><% } %>
+      <% if (canOffer && perms.includes('messages')) { %>
+      <select class="pinput" name="pct" aria-label="Discount" style="width:auto;min-height:34px"><% [10, 15, 20, 25, 30].forEach(p => { %><option value="<%= p %>" <%= p === 20 ? 'selected' : '' %>><%= p %>% off</option><% }) %></select>
+      <select class="pinput" name="days" aria-label="For how long" style="width:auto;min-height:34px"><% [3, 7, 14, 30].forEach(d => { %><option value="<%= d %>" <%= d === 7 ? 'selected' : '' %>>for <%= d %> days</option><% }) %></select>
+      <select class="pinput" name="channel" aria-label="Tell them by" style="width:auto;min-height:34px"><option value="both">tell by SMS and email</option><option value="sms">tell by SMS</option><option value="email">tell by email</option><option value="none">don't tell them</option></select>
+      <button class="pbtn sm primary" type="submit" data-confirm="Give the ticked people this discount?">Give to ticked</button>
+      <% } %>
+    </div>
+  </div>
+  <div class="tw"><table class="pt">
+    <thead><tr><% if (canOffer) { %><th><input type="checkbox" id="select-all" aria-label="Tick everyone on this page"></th><% } %><th>Name</th><th>Email</th><th>Phone</th><th>Joined</th><th><%= stage === 'trial' ? 'Trial ends' : stage === 'offer' ? 'Discount' : stage === 'paid' ? 'Paid until' : stage === 'lapsed' ? 'Ended' : 'Came from' %></th><th>Offers</th></tr></thead>
+    <tbody>
+      <% if (!people.length) { %><tr><td colspan="7" class="empty"><%= q ? 'Nobody matches that search.' : 'Nobody in this stage yet.' %></td></tr><% } %>
+      <% people.forEach(u => { %><tr>
+        <% if (canOffer) { %><td><input type="checkbox" name="ids" value="<%= u.id %>" aria-label="Tick <%= u.name || u.email %>"></td><% } %>
+        <td><% if (u.contact_id) { %><a href="/admin/contacts/<%= u.contact_id %>"><%= u.name || u.email.split('@')[0] %></a><% } else { %><%= u.name || u.email.split('@')[0] %><% } %></td>
+        <td class="small"><%= u.email %></td><td class="small"><%= u.phone || '' %></td><td class="small"><%= dd(u.created_at, true) %></td>
+        <td class="small"><%= stage === 'trial' ? dd(u.trial_ends_at) : stage === 'offer' ? u.offer_pct + '% until ' + dd(u.offer_ends_at) : (stage === 'paid' || stage === 'lapsed') ? dd(u.plan_expires_at, true) : (u.signup_source || '') %></td>
+        <td class="small"><%= u.marketing_opt_in ? 'Yes' : 'No' %></td>
+      </tr><% }) %>
+    </tbody>
+  </table></div>
+  <div class="sp-pager">
+    <span class="small muted"><%= total ? fmt((pg - 1) * per + 1) + '-' + fmt(Math.min(pg * per, total)) + ' of ' + fmt(total) : '' %></span>
+    <span><% if (pg > 1) { %><a class="pbtn sm" href="<%= link({ page: pg - 1 }) %>">Previous</a><% } %> <% if (pg < pages) { %><a class="pbtn sm" href="<%= link({ page: pg + 1 }) %>">Next</a><% } %></span>
+  </div>
+  <p class="small muted">"Offers" shows who agreed to get offers; promotions only reach them. To give a discount to a whole stage, however big, use "Message or offer the whole stage" and add the discount there. Teams accounts are on the Teams and Renewals pages.</p>
+</form>
 <%- include('_bottom') %>

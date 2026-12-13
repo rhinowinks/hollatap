@@ -12,7 +12,7 @@
         <a class="btn ghost-light" href="<%= config.demoBookingUrl %>" target="_blank" rel="noopener">Book a demo</a>
         <a class="btn ghost-light" href="<%= wa %>" target="_blank" rel="noopener">Get a quote on WhatsApp</a>
       </div>
-      <p class="h-alt">From <%= naira(P.teamSeat50) %> per staff a year. Tap cards included for teams of <%= P.teamCardIncludedFrom %> or more.</p>
+      <p class="h-alt">From <%= naira(P.teamSeat50) %> per staff a year. <%= P.teamCardsIncluded %> free tap cards for teams of <%= P.teamCardIncludedFrom %> or more.</p>
     </div>
     <div class="t-stack" aria-hidden="true">
       <% [['Amaka Eze','Sales Manager'],['Bayo Martins','Head of Operations'],['Halima Bello','Customer Success']].forEach(p => { %>
@@ -31,7 +31,7 @@
       <div><b>Invite from a spreadsheet</b><span>Paste emails or upload a CSV. Staff get an email and set up their card in two minutes.</span></div>
       <div><b>Switch off leavers</b><span>Remove someone and their card stops working at once. Their QR and tap card can't be used to pose as your company.</span></div>
       <div><b>Every contact they collect</b><span>Prospects share their details from each staff card. Staff can save them to their phone or export them.</span></div>
-      <div><b>Tap cards for everyone</b><span>Teams of <%= P.teamCardIncludedFrom %> or more get a HollaTap tap card per staff, included. Smaller teams add them for <%= naira(P.nfcCard) %> each.</span></div>
+      <div><b>Tap cards for your team</b><span>Teams of <%= P.teamCardIncludedFrom %> or more get <%= P.teamCardsIncluded %> HollaTap tap cards free. Extra cards are <%= naira(P.nfcCard) %> each.</span></div>
     </div>
   </div>
 </section>
@@ -40,7 +40,7 @@
   <div class="wrap">
     <h2>What it costs your team</h2>
     <p class="h-lead">Pay once a year per staff member. Minimum <%= P.teamMinSeats %> staff.</p>
-    <div class="calc" data-seat="<%= P.teamSeat %>" data-seat50="<%= P.teamSeat50 %>" data-min="<%= P.teamMinSeats %>" data-cardfrom="<%= P.teamCardIncludedFrom %>" data-nfc="<%= P.nfcCard %>">
+    <div class="calc" data-seat="<%= P.teamSeat %>" data-seat50="<%= P.teamSeat50 %>" data-min="<%= P.teamMinSeats %>" data-cardfrom="<%= P.teamCardIncludedFrom %>" data-free="<%= P.teamCardsIncluded %>" data-nfc="<%= P.nfcCard %>">
       <div class="calc-in">
         <label for="staff">How many staff need cards?</label>
         <div class="calc-staff">

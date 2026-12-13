@@ -51,4 +51,14 @@ function safeHex(s, fallback = '#0F1B2D') {
   return /^#[0-9a-fA-F]{6}$/.test(String(s || '')) ? String(s).toUpperCase() : fallback;
 }
 
-module.exports = { processLogo, onColour, safeHex, contrast };
+// Flyers for emails: at most 1200px wide, re-encoded (which also strips hidden data from the file).
+async function processFlyer(buffer) {
+  const sharp = require('sharp');
+  const img = sharp(buffer, { failOn: 'error', limitInputPixels: 40e6 }).rotate();
+  const meta = await img.metadata();
+  const keepPng = meta.format === 'png' && !!meta.hasAlpha;
+  const out = await img.resize({ width: 1200, withoutEnlargement: true })[keepPng ? 'png' : 'jpeg'](keepPng ? { compressionLevel: 9 } : { quality: 82, mozjpeg: true }).toBuffer({ resolveWithObject: true });
+  return { data: out.data, type: keepPng ? 'image/png' : 'image/jpeg', width: out.info.width, height: out.info.height };
+}
+
+module.exports = { processLogo, processFlyer, onColour, safeHex, contrast };

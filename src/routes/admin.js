@@ -43,6 +43,23 @@ const staffName = (s) => (s ? (s.name || s.email.split('@')[0]) : '');
 const days = (req) => ([7, 14, 30, 90, 365].includes(Number(req.query.days)) ? Number(req.query.days) : 30);
 const csvCell = (v) => { const s = String(v == null ? '' : v); const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s; return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe; };
 const toInt = (v) => { const n = parseInt(String(v || '').replace(/[^\d]/g, ''), 10); return Number.isFinite(n) ? n : 0; };
+// Flyers attached to emails (bulk sends and special days).
+const flyerUpload = require('multer')({
+  storage: require('multer').memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+  fileFilter: (req, file, cb) => cb(null, /^image\/(png|jpe?g|webp)$/.test(file.mimetype)),
+}).single('flyer');
+const withFlyer = (req, res, next) => flyerUpload(req, res, (err) => {
+  if (err) { req.flyerError = err.code === 'LIMIT_FILE_SIZE' ? 'That picture is over 5 MB. Use a smaller one.' : "We couldn't read that picture."; }
+  require('../lib/csrf').after(req, res, next);
+});
+async function saveFlyer(req) {
+  if (!req.file) return null;
+  const f = await require('../lib/images').processFlyer(req.file.buffer);
+  const [row] = await db('mail_images').insert({ data: f.data, type: f.type, width: f.width, height: f.height, created_by: req.user.id }).returning('id');
+  return { id: typeof row === 'object' ? row.id : row, type: f.type, width: f.width };
+}
+
 // HollaTap messages its own sign-ups only; other lists live in the Rhinowinks CRM.
 const signupsOnlyQ = (q) => (config.crmFull ? q : q.whereNotNull('crm_contacts.user_id'));
 const mmdd = (v) => { const m = String(v || '').match(/^(?:\d{4}-)?(\d{2})-(\d{2})$/); return m ? `${m[1]}-${m[2]}` : null; };
@@ -279,21 +296,56 @@ router.post('/admin/contacts/:id/delete', need('settings'), async (req, res) => 
 });
 
 // ---------- deals ----------
+const STAGE_SEGMENT = { new: 'since=7', trial: 'plan=trial', free: 'plan=free', offer: 'plan=offer', lapsed: 'plan=lapsed', paid: 'plan=paid' };
 router.get('/admin/pipeline', need('pipeline'), async (req, res) => {
   await crm.syncAll().catch(() => {});
   const now = new Date();
-  const cols = [];
-  for (const [key, label, hint] of crm.SIGNUP_STAGES) {
-    const base = () => crm.stageFilter(key, now)(db('users').where({ 'users.is_demo': false }).whereNull('users.team_id'));
-    const people = await base().leftJoin('crm_contacts', 'crm_contacts.user_id', 'users.id')
-      .select('users.id', 'users.name', 'users.email', 'users.created_at', 'users.trial_ends_at', 'users.plan_expires_at', 'users.offer_pct', 'users.offer_ends_at', 'users.signup_source', 'users.marketing_opt_in', 'crm_contacts.id as contact_id', 'crm_contacts.phone')
-      .orderBy(key === 'paid' || key === 'lapsed' ? 'users.plan_expires_at' : 'users.created_at', key === 'lapsed' ? 'desc' : 'desc').limit(40);
-    cols.push({ key, label, hint, total: await count(base()), people });
-  }
+  const stage = crm.SIGNUP_STAGES.some((x) => x[0] === req.query.stage) ? req.query.stage : 'new';
+  const q = clean(req.query.q, 80) || '';
+  const sort = req.query.sort === 'oldest' ? 'oldest' : 'newest';
+  const per = 50;
+  const pg = Math.max(1, parseInt(req.query.page, 10) || 1);
+  const base = (k) => crm.stageFilter(k, now)(db('users').where({ 'users.is_demo': false }).whereNull('users.team_id'));
+  const stages = [];
+  for (const [key, label, hint] of crm.SIGNUP_STAGES) stages.push({ key, label, hint, total: await count(base(key)) });
+  const list = () => {
+    const b = base(stage);
+    if (q) { const like = `%${q.toLowerCase()}%`; b.where((w) => w.whereRaw('lower(users.email) like ?', [like]).orWhereRaw("lower(coalesce(users.name, '')) like ?", [like])); }
+    return b;
+  };
+  const total = await count(list());
+  const col = stage === 'paid' || stage === 'lapsed' ? 'users.plan_expires_at' : stage === 'trial' ? 'users.trial_ends_at' : stage === 'offer' ? 'users.offer_ends_at' : 'users.created_at';
+  const people = await list().leftJoin('crm_contacts', 'crm_contacts.user_id', 'users.id')
+    .select('users.id', 'users.name', 'users.email', 'users.created_at', 'users.trial_ends_at', 'users.plan_expires_at', 'users.offer_pct', 'users.offer_ends_at', 'users.signup_source', 'users.marketing_opt_in', 'crm_contacts.id as contact_id', 'crm_contacts.phone')
+    .orderBy(col, sort === 'oldest' ? 'asc' : 'desc').limit(per).offset((pg - 1) * per);
   page(res, 'pipeline', 'Sign-up pipeline', {
-    section: 'crm', intro: 'Every HollaTap account, from new sign-up to paying customer. Each person sits in one column and moves on their own as they trial, take an offer or pay. Give free and trial accounts a personal discount to bring them across.',
-    cols, actions: [{ href: '/admin/messages?plan=free', label: 'Message free accounts' }],
+    section: 'crm', intro: 'Every HollaTap account, from new sign-up to paying customer. Each person sits in one stage and moves on their own as they trial, take an offer or pay. Pick a stage, then give the people you tick a discount, or message the whole stage.',
+    stages, stage, q, sort, pg, per, total, people, segment: STAGE_SEGMENT[stage], canOffer: ['new', 'trial', 'free', 'lapsed'].includes(stage),
   });
+});
+
+// Discount for the people ticked on the pipeline.
+router.post('/admin/pipeline/offer', need('messages'), async (req, res) => {
+  const ids = [].concat(req.body.ids || []).map(Number).filter(Boolean).slice(0, 500);
+  const pct = Math.max(5, Math.min(50, toInt(req.body.pct) || 20));
+  const days = Math.max(1, Math.min(60, toInt(req.body.days) || 7));
+  const channel = ['sms', 'email', 'both', 'none'].includes(req.body.channel) ? req.body.channel : 'both';
+  if (!ids.length) { flash(req, 'warn', 'Tick the people first.'); return back(req, res, '/admin/pipeline'); }
+  let given = 0; let told = 0;
+  for (const uid of ids) {
+    const offer = await crm.grantOffer(uid, pct, days, 'Your special offer');
+    if (!offer) continue;
+    given++;
+    const cid = await crm.upsertFromUser(await db('users').where({ id: uid }).first());
+    if (channel !== 'none') {
+      const c = await db('crm_contacts').where({ id: cid }).first();
+      const r = await crm.sendToContact(c, { channel, subject: `${offer.pct}% off HollaTap Pro, just for you`, body: 'Hi {first_name}, here is a personal offer from HollaTap.', staffId: req.user.id, kind: 'offer', offer });
+      if (r.some((x) => x.status === 'sent' || x.status === 'simulated')) told++;
+    }
+    await crm.log(cid, req.user.id, 'system', `Discount given: ${offer.pct}% until ${offer.ends.toLocaleDateString('en-GB')}`);
+  }
+  flash(req, 'success', `${given} ${given === 1 ? 'person has' : 'people have'} ${pct}% off Pro for ${days} days.${channel !== 'none' ? ` ${told} told by ${channel === 'both' ? 'SMS and email' : channel.toUpperCase()}.` : ''}`);
+  back(req, res, '/admin/pipeline');
 });
 
 // Personal discount for one sign-up, sent by SMS and/or email.
@@ -370,7 +422,8 @@ router.get('/admin/messages', need('messages'), async (req, res) => {
   });
 });
 
-router.post('/admin/campaigns', need('bulk'), async (req, res) => {
+router.post('/admin/campaigns', need('bulk'), withFlyer, async (req, res) => {
+  if (req.flyerError) { flash(req, 'warn', req.flyerError); return back(req, res, '/admin/messages'); }
   const seg = crm.segmentFrom(JSON.parse(req.body.segment || '{}'));
   const channel = ['sms', 'email', 'both'].includes(req.body.channel) ? req.body.channel : 'sms';
   const body = String(req.body.body || '').trim().slice(0, 2000);
@@ -380,14 +433,16 @@ router.post('/admin/campaigns', need('bulk'), async (req, res) => {
   const purpose = req.body.purpose === 'service' ? 'service' : 'promo';
   const offerPct = purpose === 'promo' ? Math.max(0, Math.min(50, toInt(req.body.offer_pct))) : 0;
   const offerDays = Math.max(1, Math.min(60, toInt(req.body.offer_days) || 7));
-  const [cid] = await db('crm_campaigns').insert({ name, channel, segment_json: JSON.stringify(seg), subject: clean(req.body.subject, 200), body, status: 'sending', created_by: req.user.id, purpose, offer_pct: offerPct, offer_days: offerDays }).returning('id');
+  let image = null;
+  try { image = await saveFlyer(req); } catch { flash(req, 'warn', "We couldn't read that picture. Try a JPG or PNG."); return back(req, res, '/admin/messages'); }
+  const [cid] = await db('crm_campaigns').insert({ image_id: image ? image.id : null, name, channel, segment_json: JSON.stringify(seg), subject: clean(req.body.subject, 200), body, status: 'sending', created_by: req.user.id, purpose, offer_pct: offerPct, offer_days: offerDays }).returning('id');
   const campaignId = typeof cid === 'object' ? cid.id : cid;
   const people = await signupsOnlyQ(crm.applySegment(db('crm_contacts'), seg)).limit(20000);
   let sent = 0; let failed = 0; let skipped = 0;
   for (const c of people) {
     const offer = offerPct && c.user_id ? await crm.grantOffer(c.user_id, offerPct, offerDays, clean(req.body.offer_label, 60) || name) : null;
     // Reminders and payment notices are service messages; promotions only reach people who agreed to offers.
-    const r = await crm.sendToContact(c, { channel, subject: req.body.subject, body, staffId: req.user.id, kind: purpose === 'service' ? 'notice' : 'campaign', campaignId, marketing: purpose === 'promo', offer });
+    const r = await crm.sendToContact(c, { channel, subject: req.body.subject, body, staffId: req.user.id, kind: purpose === 'service' ? 'notice' : 'campaign', campaignId, marketing: purpose === 'promo', offer, image });
     for (const x of r) { if (x.status === 'sent' || x.status === 'simulated') sent++; else if (x.status === 'failed') failed++; else skipped++; }
   }
   await db('crm_campaigns').where({ id: campaignId }).update({ status: 'sent', sent_count: sent, failed_count: failed, sent_at: new Date() });
@@ -412,6 +467,8 @@ router.post('/admin/templates/:id/delete', need('bulk'), async (req, res) => {
 // ---------- birthdays and special days ----------
 router.get('/admin/occasions', need('occasions'), async (req, res) => {
   const occasions = await db('crm_occasions').orderBy([{ column: 'is_birthday', order: 'desc' }, { column: 'date' }]);
+  const imgs = occasions.some((o) => o.image_id) ? await db('mail_images').whereIn('id', occasions.filter((o) => o.image_id).map((o) => o.image_id)).select('id', 'type', 'width') : [];
+  occasions.forEach((o) => { const im = imgs.find((x) => x.id === o.image_id); o.flyer = im ? crm.flyerUrl(im) : null; });
   const now = new Date();
   const next30 = [];
   for (let i = 0; i < 30; i++) { const x = addDays(now, i); next30.push(`${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`); }
@@ -423,7 +480,8 @@ router.get('/admin/occasions', need('occasions'), async (req, res) => {
     reminders: crm.REMINDERS, remindersOn: (await crm.getSetting('auto_reminders', 'on')) === 'on',
   });
 });
-router.post('/admin/occasions', need('occasions'), async (req, res) => {
+router.post('/admin/occasions', need('occasions'), withFlyer, async (req, res) => {
+  if (req.flyerError) { flash(req, 'warn', req.flyerError); return res.redirect('/admin/occasions'); }
   const row = {
     name: clean(req.body.name, 120), date: mmdd(req.body.date), channel: ['sms', 'email', 'both'].includes(req.body.channel) ? req.body.channel : 'sms',
     subject: clean(req.body.subject, 200) || null, body: String(req.body.body || '').trim().slice(0, 1000), auto: req.body.auto === 'on',
@@ -433,6 +491,8 @@ router.post('/admin/occasions', need('occasions'), async (req, res) => {
   const id = Number(req.body.id);
   const existing = id ? await db('crm_occasions').where({ id }).first() : null;
   if (existing && existing.is_birthday) row.date = null;
+  try { const img = await saveFlyer(req); if (img) row.image_id = img.id; } catch { flash(req, 'warn', "We couldn't read that picture. Try a JPG or PNG."); return res.redirect('/admin/occasions'); }
+  if (req.body.remove_flyer === 'on' && !req.file) row.image_id = null;
   if (!row.body || (!existing && (!row.name || !row.date))) { flash(req, 'warn', 'A special day needs a name, a date and a message.'); return res.redirect('/admin/occasions'); }
   if (existing) await db('crm_occasions').where({ id }).update({ ...row, name: row.name || existing.name, updated_at: new Date() });
   else await db('crm_occasions').insert(row);

@@ -2,7 +2,7 @@
   var box = document.querySelector('.calc');
   if (!box) return;
   var seat = +box.dataset.seat, seat50 = +box.dataset.seat50, min = +box.dataset.min,
-      cardFrom = +box.dataset.cardfrom, nfc = +box.dataset.nfc;
+      cardFrom = +box.dataset.cardfrom, nfc = +box.dataset.nfc, free = +box.dataset.free || 5;
   var range = document.getElementById('staff-range'), num = document.getElementById('staff');
   var rate = document.getElementById('calc-rate'), total = document.getElementById('calc-total'), cards = document.getElementById('calc-cards');
   var n = function (v) { return '₦' + Math.round(v).toLocaleString('en-NG'); };
@@ -13,8 +13,8 @@
     rate.textContent = staff + ' staff × ' + n(per) + ' a year';
     total.textContent = n(staff * per) + ' a year';
     cards.textContent = staff >= cardFrom
-      ? staff + ' HollaTap tap cards included.'
-      : 'Add tap cards for ' + n(nfc) + ' each, or reach ' + cardFrom + ' staff to get them included.';
+      ? free + ' HollaTap tap cards free. Extra cards ' + n(nfc) + ' each.'
+      : 'Tap cards are ' + n(nfc) + ' each. Reach ' + cardFrom + ' staff and ' + free + ' are free.';
     if (staff >= 50 && per === seat50) rate.textContent += ' (50+ staff rate)';
     return staff;
   }

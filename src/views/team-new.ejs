@@ -8,7 +8,7 @@
       <li>Invite staff from a spreadsheet. They claim their card in a minute.</li>
       <li>When someone leaves, switch their card off. Your contacts stay yours.</li>
       <li>A verified company badge on every card.</li>
-      <li>An NFC tap card included for each staff member on plans of <%= pricing.teamCardIncludedFrom %>+.</li>
+      <li><%= pricing.teamCardsIncluded %> NFC tap cards free on plans of <%= pricing.teamCardIncludedFrom %>+ staff (extra cards <%= naira(pricing.nfcCard) %> each).</li>
     </ul>
     <p><b><%= naira(pricing.teamSeat) %></b> per staff a year (<%= naira(pricing.teamSeat50) %> from 50 staff). Minimum <%= pricing.teamMinSeats %>.</p>
   </div>

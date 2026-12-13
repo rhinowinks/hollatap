@@ -1,6 +1,6 @@
 const crypto = require('crypto');
 
-const MULTIPART_ROUTES = [/^\/cards$/, /^\/cards\/\d+$/, /^\/teams\/settings$/, /^\/teams\/invite$/];
+const MULTIPART_ROUTES = [/^\/cards$/, /^\/cards\/\d+$/, /^\/teams\/settings$/, /^\/teams\/invite$/, /^\/admin\/campaigns$/, /^\/admin\/occasions$/];
 
 function reject(res) {
   return res.status(403).render('error', { title: 'Please try again', message: 'Your session expired. Go back, refresh the page and try again.' });

@@ -72,11 +72,11 @@ function posts() {
         ['What a team NFC card does', 'Each staff member gets a physical card in your company design. A tap on any phone saves their name, title, direct line, WhatsApp and the company website. The same card has a QR code and a link to share on WhatsApp and email.'],
         ['Control from one dashboard', 'Lock the company design so every card is on brand. Invite staff from a spreadsheet, approve cards and update titles after promotions. When someone leaves, switch off their card and their contacts and leads stay with the company.'],
         ['See what your teams are doing', 'Teams shows card views, saves and leads for each staff member, so sales and marketing heads can see which reps are meeting prospects and following up.'],
-        ['What it costs', `HollaTap Teams is ${naira(P.teamSeat)} per staff a year, or ${naira(P.teamSeat50)} per staff from 50 staff. Branded staff tap cards are ${naira(P.nfcCard)} per card, included from ${P.teamCardIncludedFrom} staff. For 100 staff, that is ${naira(P.teamSeat50 * 100)} a year for the platform.`],
+        ['What it costs', `HollaTap Teams is ${naira(P.teamSeat)} per staff a year, or ${naira(P.teamSeat50)} per staff from 50 staff. Branded staff tap cards are ${naira(P.nfcCard)} per card, with ${P.teamCardsIncluded} free for teams of ${P.teamCardIncludedFrom} or more. For 100 staff, that is ${naira(P.teamSeat50 * 100)} a year for the platform.`],
         ['How to switch', 'Start with one team, such as sales or relationship managers. Set up your company design, import the team, order their cards and run both for a month. Most companies then move every customer-facing role across. Book a demo and we will walk you through it.'],
       ],
       faq: [
-        ['Can we order branded NFC cards in bulk?', `Yes. Branded staff tap cards are ${naira(P.nfcCard)} per card, included from ${P.teamCardIncludedFrom} staff, and delivered in Lagos in 2 to 3 working days.`],
+        ['Can we order branded NFC cards in bulk?', `Yes. Branded staff tap cards are ${naira(P.nfcCard)} per card, with ${P.teamCardsIncluded} free for teams of ${P.teamCardIncludedFrom} or more, and delivered in Lagos in 2 to 3 working days.`],
         ['Can staff keep their cards when they change roles?', 'Yes. Update their title or department and the same card shows the new details.'],
         ['What happens to leads when staff leave?', 'An admin switches off the card. Leads and contacts stay in the company dashboard.'],
       ],

@@ -54,8 +54,9 @@ config.pricing = {
   teamSeat50: 20000,
   teamMinSeats: 5,
   teamCardIncludedFrom: 20,
+  teamCardsIncluded: 5, // free NFC cards for a team of 20+ staff; more cards are paid
   nfcCard: 15000,
-  nfcReplacement: 5000,
+  nfcReplacement: 12000,
   friendDiscountPct: 10,
   userCredit: 5000,
   affiliatePct: 20,

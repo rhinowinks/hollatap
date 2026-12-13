@@ -156,9 +156,11 @@ function fill(text, c, offer) {
     .replace(/\{first_name\}/g, first).replace(/\{name\}/g, c.name || '')
     .replace(/\{company\}/g, c.company || 'your company').replace(/\{year\}/g, String(new Date().getFullYear()));
 }
+const flyerToken = (id) => crypto.createHmac('sha256', config.sessionSecret).update(`flyer:${id}`).digest('hex').slice(0, 16);
+const flyerUrl = (img) => `${config.baseUrl}/m/${img.id}-${flyerToken(img.id)}.${img.type === 'image/png' ? 'png' : 'jpg'}`;
 const unsubToken = (id) => crypto.createHmac('sha256', config.sessionSecret).update(`unsub:${id}`).digest('hex').slice(0, 24);
 
-async function sendToContact(contact, { channel, subject, body, staffId, kind = 'manual', campaignId = null, marketing = false, offer = null }) {
+async function sendToContact(contact, { channel, subject, body, staffId, kind = 'manual', campaignId = null, marketing = false, offer = null, image = null }) {
   const out = [];
   const isDemo = !!contact.is_demo;
   if (channel === 'sms' || channel === 'both') {
@@ -178,7 +180,8 @@ async function sendToContact(contact, { channel, subject, body, staffId, kind = 
       const text = fill(body, contact, offer);
       const subj = fill(subject || 'A message from HollaTap', contact);
       const unsub = marketing ? `<p style="font-size:12px;color:#5B6573;margin-top:24px">Don't want these emails? <a href="${config.baseUrl}/unsubscribe/${contact.id}/${unsubToken(contact.id)}">Unsubscribe</a>.</p>` : '';
-      const html = text.split(/\n{2,}/).map((p) => `<p>${p.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\n/g, '<br>')}</p>`).join('') + unsub;
+      const flyer = image ? `<p style="margin:18px 0 6px"><a href="${flyerUrl(image)}"><img src="${flyerUrl(image)}" alt="${subj.replace(/"/g, '&quot;')}" width="${Math.min(496, image.width || 496)}" style="display:block;max-width:100%;height:auto;border:0;border-radius:10px"></a></p><p style="font-size:12px;color:#5B6573;margin:0">Can't see the picture? <a href="${flyerUrl(image)}" style="color:#C2410C">Open it here</a>.</p>` : '';
+      const html = text.split(/\n{2,}/).map((p) => `<p>${p.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\n/g, '<br>')}</p>`).join('') + flyer + unsub;
       let status = 'sent'; let error = null;
       if (isDemo) status = 'simulated';
       else {
@@ -240,6 +243,7 @@ async function runOccasions(now = new Date()) {
   let sent = 0;
   const occ = await db('crm_occasions').where({ auto: true });
   for (const o of occ) {
+    const flyer = o.image_id ? await db('mail_images').where({ id: o.image_id }).select('id', 'type', 'width').first() : null;
     const stampKey = `occ_${o.id}_${year}${o.is_birthday ? `_${mmdd}` : ''}`;
     if (!o.is_birthday && o.date !== mmdd) continue;
     if (await getSetting(stampKey)) continue;
@@ -251,7 +255,7 @@ async function runOccasions(now = new Date()) {
     if (o.audience === 'leads') q.whereNot({ stage: 'customer' });
     for (const c of await q) {
       const offer = o.offer_pct ? await grantOffer(c.user_id, o.offer_pct, o.offer_days, o.is_birthday ? 'Birthday gift' : `${o.name} offer`) : null;
-      const r = await sendToContact(c, { channel: o.channel, subject: o.subject || o.name, body: o.body, kind: o.is_birthday ? 'birthday' : 'occasion', marketing: true, offer });
+      const r = await sendToContact(c, { channel: o.channel, subject: o.subject || o.name, body: o.body, kind: o.is_birthday ? 'birthday' : 'occasion', marketing: true, offer, image: flyer });
       sent += r.filter((x) => x.status === 'sent').length;
     }
     if (!o.is_birthday) await db('crm_occasions').where({ id: o.id }).update({ last_sent_year: year });
@@ -343,5 +347,5 @@ module.exports = {
   grantOffer, activeOffer, offerText, runReminders, REMINDERS, stageFilter, SIGNUP_STAGES,
   CONTACT_STAGES, DEAL_STAGES, PRODUCTS, SOURCES, ACTIVITY_TYPES, LOST_REASONS, label,
   roleOf, can, CAN, upsertFromUser, upsertFromEnquiry, syncAll, log, applySegment, planSubquery, segmentFrom, SEGMENT_KEYS,
-  fill, unsubToken, sendToContact, getSetting, setSetting, seedDefaults, runOccasions,
+  fill, unsubToken, flyerToken, flyerUrl, sendToContact, getSetting, setSetting, seedDefaults, runOccasions,
 };
