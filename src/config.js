@@ -71,7 +71,7 @@ config.pricing = {
 };
 
 config.limits = {
-  free: { cards: 1, links: 3, leadsPerMonth: 10 },
+  free: { cards: 2, links: 5, leadsPerMonth: 10 },
   pro: { cards: 5, links: 50, leadsPerMonth: 100000 },
   team: { cards: 5, links: 50, leadsPerMonth: 100000 },
 };

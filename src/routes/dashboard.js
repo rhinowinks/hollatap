@@ -91,7 +91,7 @@ router.get('/cards/new', requireUser, async (req, res) => {
   const limits = limitsFor(plan);
   const count = (await db('cards').where({ user_id: req.user.id }).count({ n: '*' }).first()).n;
   if (Number(count) >= limits.cards && !req.user.team_id) {
-    req.session.flash = { type: 'warn', text: plan === 'free' ? 'The free plan has one card. For more cards, upgrade to Pro (up to 5 cards) or set up a Teams account for your staff.' : `Your plan allows ${limits.cards} cards.` };
+    req.session.flash = { type: 'warn', text: plan === 'free' ? 'The free plan has two cards. For more cards, upgrade to Pro (up to 5 cards) or set up a Teams account for your staff.' : `Your plan allows ${limits.cards} cards.` };
     return res.redirect('/upgrade');
   }
   res.render('card-edit', { title: 'Create your card', card: { template: 'classic', accent: '#0F1B2D', mode: 'profile', links_json: '[]' }, isNew: true, plan, limits, TEMPLATES, MODES, error: null });
@@ -102,7 +102,7 @@ router.post('/cards', requireUser, upload.single('logo'), csrf.after, async (req
   const limits = limitsFor(plan);
   const count = Number((await db('cards').where({ user_id: req.user.id }).count({ n: '*' }).first()).n);
   if (count >= limits.cards && !req.user.team_id) {
-    req.session.flash = { type: 'warn', text: 'The free plan has one card. For more cards, upgrade to Pro (up to 5 cards) or set up a Teams account for your staff.' };
+    req.session.flash = { type: 'warn', text: 'The free plan has two cards. For more cards, upgrade to Pro (up to 5 cards) or set up a Teams account for your staff.' };
     return res.redirect('/upgrade');
   }
   const fields = cardFieldsFrom(req.body, limits);

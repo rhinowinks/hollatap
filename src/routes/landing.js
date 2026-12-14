@@ -31,7 +31,7 @@ function pages() {
       faq: [
         ['Do customers need an app?', 'No. The card opens in the phone\'s browser from a tap or a QR scan.'],
         ['How much is an NFC table card?', `${naira(P.nfcCard)} per card, delivered in Lagos in 2 to 3 working days. You can start free with just the QR code.`],
-        ['Can I have different cards for menu and reviews?', 'Yes, on Pro: you get up to 5 cards, and each can point to a different page. The free plan has one card.'],
+        ['Can I have different cards for menu and reviews?', 'Yes, on Pro: you get up to 5 cards, and each can point to a different page. The free plan has two cards.'],
       ],
     },
     '/for/real-estate': {

@@ -712,15 +712,19 @@ async function pngLogo() {
       assert.strictEqual(mailer.sentLog.filter((m) => m.to === 'freebie@example.com' && /trial ends in 3 days/.test(m.text || '')).length, 1, 'reminder sent once');
       await db('users').where({ id: fu.id }).update({ trial_ends_at: null });
 
-      // free plan: one card, three links, no tap redirect option
+      // free plan: two cards, five links, no tap redirect option
+      const fcard = await db('cards').where({ user_id: fu.id }).orderBy('id').first();
       rr = await fc.get('/cards/new');
-      assert.strictEqual(rr.location, '/upgrade', 'free plan has one card');
-      const fcard = await db('cards').where({ user_id: fu.id }).first();
+      assert.strictEqual(rr.status, 200, 'free plan can make a second card');
+      await fc.postMultipart('/cards', { full_name: 'Zainab Second', phone: '08035550001', template: 'classic', accent: '#0F1B2D' }, '/cards/new');
+      assert.strictEqual(Number((await db('cards').where({ user_id: fu.id }).count({ n: '*' }).first()).n), 2, 'second free card saved');
+      rr = await fc.get('/cards/new');
+      assert.strictEqual(rr.location, '/upgrade', 'free plan has two cards');
       const ed = await fc.get(`/cards/${fcard.id}/edit`);
       assert(!/When someone scans or taps/.test(ed.text) && /Want more links/.test(ed.text), 'free editor: no redirect option, upgrade for links');
-      await fc.postMultipart(`/cards/${fcard.id}`, { full_name: 'Zainab Free', phone: '08035550000', template: 'classic', accent: '#0F1B2D', mode: 'review', mode_url: 'https://g.page/x', link_label: ['a', 'b', 'c', 'd'], link_url: ['a.com', 'b.com', 'c.com', 'd.com'] }, `/cards/${fcard.id}/edit`);
+      await fc.postMultipart(`/cards/${fcard.id}`, { full_name: 'Zainab Free', phone: '08035550000', template: 'classic', accent: '#0F1B2D', mode: 'review', mode_url: 'https://g.page/x', link_label: ['a', 'b', 'c', 'd', 'e', 'f'], link_url: ['a.com', 'b.com', 'c.com', 'd.com', 'e.com', 'f.com'] }, `/cards/${fcard.id}/edit`);
       const fcard2 = await db('cards').where({ id: fcard.id }).first();
-      assert.strictEqual(JSON.parse(fcard2.links_json).length, 3, 'three links on free');
+      assert.strictEqual(JSON.parse(fcard2.links_json).length, 5, 'five links on free');
       assert.strictEqual(fcard2.mode, 'profile', 'no redirect on free');
       // NFC checkout: phone filled in, price updates without a reload, back button
       co = await fc.get('/checkout/nfc?qty=2');
