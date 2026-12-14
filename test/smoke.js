@@ -432,6 +432,7 @@ async function pngLogo() {
       const uc = await db('crm_contacts').where({ email: 'ada@lekkilogistics.com' }).first();
       assert(uc && uc.user_id && uc.email_ok && uc.stage === 'customer', 'sign-up synced to CRM (opted in, paying)');
       r = await admin.get(`/admin/contacts/${uc.id}`);
+      assert(/Log what happened/.test(r.text) && /Send SMS or email/.test(r.text) && /class="ct-tl"/.test(r.text), 'contact page: tabs and timeline');
       assert.strictEqual(r.status, 200);
       // add a lead by hand, log a call with a follow-up, message them, add a deal and win it
       r = await admin.post('/admin/contacts', { name: 'Kemi Adeyemi', company: 'Ikeja Realty', phone: '08031234567', email: 'kemi@ikejarealty.example', stage: 'new', source: 'event', birthday: '04-12', sms_ok: 'on', email_ok: 'on' }, '/admin/contacts/new');

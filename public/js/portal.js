@@ -159,3 +159,8 @@
     if (close) close.addEventListener('click', function () { help.hidden = true; });
   })();
 })();
+
+// Contact page: "Send a message" in the header opens the message tab and scrolls to it.
+document.querySelectorAll('.ct-actions label[for]').forEach(function (l) {
+  l.addEventListener('click', function () { var c = document.getElementById('compose'); if (c) setTimeout(function () { c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 0); });
+});

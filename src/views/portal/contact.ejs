@@ -1,139 +1,210 @@
 <%- include('_top') %>
-<% const icons = { call: '📞', whatsapp: '💬', email: '✉', sms: '📱', visit: '📍', meeting: '🤝', social: '#', note: '📝', stage: '➜', system: '•' };
-   const fmt = (d) => new Date(d).toLocaleString('en-GB', { timeZone: 'Africa/Lagos', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-   const now = new Date();
-   const plan = account ? ((account.plan === 'pro' || account.plan === 'team') && account.plan_expires_at && new Date(account.plan_expires_at) > now ? (account.plan === 'team' ? 'Teams' : 'Pro') : account.trial_ends_at && new Date(account.trial_ends_at) > now ? 'Pro trial' : 'Free') : null; %>
-<div class="phead">
-  <div>
-    <p class="crumb"><a href="/admin/contacts">Contacts</a> · <%= C.label(C.SOURCES, c.source) %></p>
+<%
+  const tz = { timeZone: 'Africa/Lagos' };
+  const when = (d) => new Date(d).toLocaleString('en-GB', { ...tz, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const day = (d, y = true) => d ? new Date(d).toLocaleDateString('en-GB', { ...tz, day: 'numeric', month: 'short', ...(y ? { year: 'numeric' } : {}) }) : '';
+  const now = new Date();
+  const fut = (d) => d && new Date(d) > now;
+  const paid = account && (account.plan === 'pro' || account.plan === 'team') && fut(account.plan_expires_at);
+  const plan = !account ? null : account.plan === 'paused' ? 'Teams (own Pro paused)' : paid ? (account.plan === 'team' ? 'Teams' : 'Pro') : fut(account.trial_ends_at) ? 'Pro trial' : 'Free';
+  const planNote = !account ? '' : paid ? 'Renews ' + day(account.plan_expires_at) : fut(account.trial_ends_at) ? 'Trial ends ' + day(account.trial_ends_at, false) : (account.plan_expires_at && !paid && account.plan !== 'paused') ? 'Pro ended ' + day(account.plan_expires_at) : 'No payment yet';
+  const offer = account && account.offer_pct > 0 && fut(account.offer_ends_at) ? account : null;
+  const initials = (c.name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
+  const views = (cards || []).reduce((a, k) => a + (k.views || 0), 0), saves = (cards || []).reduce((a, k) => a + (k.saves || 0), 0);
+  const lastTouch = timeline.find(a => a.type !== 'system' && a.type !== 'stage');
+  const TYPE = { call: ['phone', 'Call'], whatsapp: ['chat', 'WhatsApp'], email: ['mail', 'Email'], sms: ['sms', 'SMS'], visit: ['pin', 'Visit'], meeting: ['users', 'Meeting'], social: ['megaphone', 'Social DM'], note: ['note', 'Note'], stage: ['arrow', 'Stage changed'], system: ['dot', 'HollaTap'] };
+  // Messages we sent are logged as activities; attach each message's delivery status and full text.
+  const used = new Set();
+  const msgsFor = (a) => {
+    if (a.type !== 'sms' && a.type !== 'email') return [];
+    const s = (a.summary || '').toLowerCase().split(':')[0];
+    const out = [];
+    for (const ch of ['sms', 'email']) {
+      if (!s.includes(ch)) continue;
+      const m = messages.find(x => !used.has(x.id) && x.channel === ch && Math.abs(new Date(x.created_at) - new Date(a.created_at)) < 15000);
+      if (m) { used.add(m.id); out.push(m); }
+    }
+    return out;
+  };
+  const canOffer = c.user_id && perms.includes('messages') && account && !paid && account.plan !== 'paused';
+%>
+<p class="ct-crumb"><a href="/admin/contacts">Contacts</a> <span aria-hidden="true">/</span> <%= c.name %></p>
+
+<section class="ct-hero panel">
+  <div class="ct-avatar" aria-hidden="true"><%= initials %></div>
+  <div class="ct-id">
     <h1><%= c.name %></h1>
-    <p><%= [c.job_title, c.company, c.city].filter(Boolean).join(' · ') %></p>
-    <div class="chips" style="margin-top:10px">
+    <p class="ct-sub"><%= [c.job_title, c.company, c.city].filter(Boolean).join(' · ') || C.label(C.SOURCES, c.source) %></p>
+    <div class="chips">
       <span class="badge b-<%= c.stage %>"><%= C.label(C.CONTACT_STAGES, c.stage) %></span>
-      <% if (plan) { %><span class="badge"><%= plan %><%= account.founding_member ? ' · Founding member' : '' %></span><% } %>
+      <% if (plan) { %><span class="badge ct-plan"><%= plan %></span><% } %>
+      <% if (account && account.founding_member) { %><span class="badge">Founding member</span><% } %>
+      <% if (offer) { %><span class="badge b-won"><%= offer.offer_pct %>% off until <%= day(offer.offer_ends_at, false) %></span><% } %>
       <% if (c.is_demo) { %><span class="badge b-demo-data">Demo data</span><% } %>
       <% (c.tags || '').split(',').filter(Boolean).forEach(t => { %><span class="tag"><%= t %></span><% }) %>
     </div>
+    <ul class="ct-lines">
+      <% if (c.phone) { %><li><%- include('_icon', { name: 'phone' }) %><a href="tel:+<%= wa %>"><%= c.phone %></a></li><% } %>
+      <% if (c.email) { %><li><%- include('_icon', { name: 'mail' }) %><a href="mailto:<%= c.email %>"><%= c.email %></a></li><% } %>
+      <% if (c.city) { %><li><%- include('_icon', { name: 'pin' }) %><%= c.city %></li><% } %>
+    </ul>
   </div>
-  <div class="pactions">
-    <% if (wa) { %><a class="pbtn" href="https://wa.me/<%= wa %>" target="_blank" rel="noopener">WhatsApp</a><a class="pbtn" href="tel:+<%= wa %>">Call</a><% } %>
-    <% if (c.email) { %><a class="pbtn" href="mailto:<%= c.email %>">Email</a><% } %>
-    <a class="pbtn primary" href="#log">Log activity</a>
+  <div class="ct-actions">
+    <% if (wa) { %><a class="pbtn" href="https://wa.me/<%= wa %>" target="_blank" rel="noopener"><%- include('_icon', { name: 'chat' }) %>WhatsApp</a><a class="pbtn" href="tel:+<%= wa %>"><%- include('_icon', { name: 'phone' }) %>Call</a><% } %>
+    <label class="pbtn primary" for="tab-msg"><%- include('_icon', { name: 'send' }) %>Send a message</label>
   </div>
-</div>
+</section>
 
-<div class="side">
+<section class="ct-facts" aria-label="Key facts">
+  <% if (account) { %>
+  <div class="ct-fact"><span>Plan</span><b><%= plan %></b><small><%= planNote %></small></div>
+  <div class="ct-fact"><span>Signed up</span><b><%= day(account.created_at) %></b><small><%= account.signup_source ? 'From ' + account.signup_source : C.label(C.SOURCES, c.source) %></small></div>
+  <div class="ct-fact"><span>Last seen</span><b><%= account.last_seen_at ? day(account.last_seen_at, false) : 'Never' %></b><small><%= lastTouch ? 'Last contact ' + day(lastTouch.created_at, false) : 'No contact logged yet' %></small></div>
+  <div class="ct-fact"><span>Cards</span><b><%= (cards || []).length %></b><small><%= views.toLocaleString() %> views · <%= saves.toLocaleString() %> saves</small></div>
+  <div class="ct-fact"><span>Gets offers</span><b><%= account.marketing_opt_in ? 'Yes' : 'No' %></b><small><%= account.marketing_opt_in ? 'Promotions and birthday gifts reach them' : 'Only reminders and notices reach them' %></small></div>
+  <% } else { %>
+  <div class="ct-fact"><span>Came from</span><b><%= C.label(C.SOURCES, c.source) %></b><small>Added <%= day(c.created_at) %></small></div>
+  <div class="ct-fact"><span>Last contact</span><b><%= lastTouch ? day(lastTouch.created_at, false) : 'None yet' %></b><small><%= lastTouch ? TYPE[lastTouch.type] ? TYPE[lastTouch.type][1] : '' : 'Log your first call or message' %></small></div>
+  <div class="ct-fact"><span>Gets offers</span><b><%= c.sms_ok || c.email_ok ? 'Yes' : 'No' %></b><small><%= [c.sms_ok ? 'SMS' : '', c.email_ok ? 'Email' : ''].filter(Boolean).join(' and ') || 'Not agreed' %></small></div>
+  <div class="ct-fact"><span>HollaTap account</span><b>None</b><small>Not signed up</small></div>
+  <% } %>
+</section>
+
+<div class="ct-grid">
   <div>
-    <div class="panel" id="log">
-      <h2>What happened?</h2>
-      <form method="post" action="/admin/contacts/<%= c.id %>/activity" class="pform">
-        <input type="hidden" name="_csrf" value="<%= csrf %>">
-        <div class="chips" role="radiogroup" aria-label="Type">
-          <% C.ACTIVITY_TYPES.forEach(([k, l], i) => { %><label class="chip"><input type="radio" name="type" value="<%= k %>" <%= i === 0 ? 'checked' : '' %>> <%= l %></label><% }) %>
-        </div>
-        <div class="pf"><label for="sum">Notes</label><textarea id="sum" name="summary" placeholder="Called Tunde. Wants 40 cards for his sales team; send the Teams price by Friday." required></textarea></div>
-        <div class="pform row">
-          <div class="pf"><label for="ns">Move stage to</label><select id="ns" name="stage"><option value="">Keep as it is</option><% C.CONTACT_STAGES.forEach(([k, l]) => { %><option value="<%= k %>"><%= l %></option><% }) %></select></div>
+    <section class="panel ct-compose" id="compose">
+      <input type="radio" name="ctab" id="tab-log" checked><input type="radio" name="ctab" id="tab-msg"><% if (canOffer) { %><input type="radio" name="ctab" id="tab-offer"><% } %>
+      <div class="ct-tabs" role="tablist">
+        <label for="tab-log" role="tab"><%- include('_icon', { name: 'note' }) %>Log what happened</label>
+        <label for="tab-msg" role="tab"><%- include('_icon', { name: 'send' }) %>Send SMS or email</label>
+        <% if (canOffer) { %><label for="tab-offer" role="tab"><%- include('_icon', { name: 'gift' }) %>Give a discount</label><% } %>
+      </div>
 
-        </div>
-        <div><button class="pbtn primary" type="submit">Save</button></div>
-      </form>
-    </div>
+      <div class="ct-pane p-log">
+        <form method="post" action="/admin/contacts/<%= c.id %>/activity" class="pform">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <fieldset class="ct-types"><legend>What did you do?</legend>
+            <% C.ACTIVITY_TYPES.forEach(([k, l], i) => { %><label><input type="radio" name="type" value="<%= k %>" <%= i === 0 ? 'checked' : '' %>><span><%- include('_icon', { name: (TYPE[k] || TYPE.note)[0] }) %><%= l %></span></label><% }) %>
+          </fieldset>
+          <div class="pf"><label for="sum">What happened?</label><textarea id="sum" name="summary" rows="3" placeholder="Called <%= c.name.split(' ')[0] %>. Wants cards for 40 sales staff. Send the Teams price by Friday." required></textarea></div>
+          <div class="ct-row">
+            <div class="pf"><label for="ns">Move stage to</label><select id="ns" name="stage"><option value="">Keep as <%= C.label(C.CONTACT_STAGES, c.stage).toLowerCase() %></option><% C.CONTACT_STAGES.filter(([k]) => k !== c.stage).forEach(([k, l]) => { %><option value="<%= k %>"><%= l %></option><% }) %></select></div>
+            <button class="pbtn primary" type="submit">Save to timeline</button>
+          </div>
+        </form>
+      </div>
 
-    <div class="panel">
-      <h2>Timeline</h2>
-      <% if (!timeline.length) { %><p class="empty">Nothing logged yet.</p><% } %>
-      <ul class="tl">
-        <% timeline.forEach(a => { %><li><span class="ic" aria-hidden="true"><%= icons[a.type] || '•' %></span><div>
-          <div class="meta"><b><%= C.label(C.ACTIVITY_TYPES, a.type) === a.type ? (a.type === 'stage' ? 'Stage change' : 'System') : C.label(C.ACTIVITY_TYPES, a.type) %></b> · <%= fmt(a.created_at) %><%= a.staff_email ? ' · ' + (a.staff_name || a.staff_email.split('@')[0]) : '' %></div>
-          <p><%= a.summary %></p></div></li><% }) %>
-      </ul>
-    </div>
-  </div>
+      <div class="ct-pane p-msg">
+        <% if (!c.phone && !c.email) { %><p class="muted">Add a phone number or email under "Edit details" first.</p><% } else { %>
+        <form method="post" action="/admin/contacts/<%= c.id %>/message" class="pform">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <div class="ct-row">
+            <div class="pf"><label for="ch">Send by</label><select id="ch" name="channel" data-channel-switch><% if (c.phone) { %><option value="sms">SMS to <%= c.phone %></option><% } %><% if (c.email) { %><option value="email">Email to <%= c.email %></option><% } %></select></div>
+            <div class="pf"><label for="tpl">Start from a template</label><select id="tpl" data-template="mbody" data-subject="msubj"><option value="">Write my own</option><% templates.forEach(t => { %><option value="<%= t.id %>" data-body="<%= t.body %>" data-subject="<%= t.subject || '' %>"><%= t.name %></option><% }) %></select></div>
+          </div>
+          <div class="pf" data-for="email"><label for="msubj">Subject</label><input id="msubj" name="subject" maxlength="200"></div>
+          <div class="pf"><label for="mbody">Message</label><textarea id="mbody" name="body" rows="4" required data-sms-count="mcount" placeholder="Hi {first_name}, …"></textarea>
+            <span class="hint"><span id="mcount"></span> {first_name}, {name} and {company} are filled in for you.</span></div>
+          <div class="ct-row ct-end"><button class="pbtn primary" type="submit"><%- include('_icon', { name: 'send' }) %>Send now</button></div>
+        </form>
+        <% } %>
+      </div>
 
-  <div>
-    <div class="panel" id="message">
-      <h2>Send SMS or email</h2>
-      <% if (!c.phone && !c.email) { %><p class="muted">Add a phone number or email first.</p><% } else { %>
-      <form method="post" action="/admin/contacts/<%= c.id %>/message" class="pform">
-        <input type="hidden" name="_csrf" value="<%= csrf %>">
-        <div class="pf"><label for="ch">Send by</label><select id="ch" name="channel" data-channel-switch><% if (c.phone) { %><option value="sms">SMS (Termii)</option><% } %><% if (c.email) { %><option value="email">Email</option><% } %></select></div>
-        <div class="pf"><label for="tpl">Use a template</label><select id="tpl" data-template="mbody" data-subject="msubj"><option value="">Write my own</option><% templates.forEach(t => { %><option value="<%= t.id %>" data-body="<%= t.body %>" data-subject="<%= t.subject || '' %>"><%= t.name %> (<%= t.channel %>)</option><% }) %></select></div>
-        <div class="pf" data-for="email"><label for="msubj">Subject</label><input id="msubj" name="subject" maxlength="200"></div>
-        <div class="pf"><label for="mbody">Message</label><textarea id="mbody" name="body" required data-sms-count="mcount" placeholder="Hi {first_name}, …"></textarea><span class="hint" id="mcount"></span><span class="hint">{first_name}, {name} and {company} are filled in for you.</span></div>
-        <div><button class="pbtn primary" type="submit">Send</button></div>
-      </form>
+      <% if (canOffer) { %>
+      <div class="ct-pane p-offer">
+        <% if (offer) { %><p class="ct-offer-now"><b><%= offer.offer_pct %>% off</b> is running until <%= day(offer.offer_ends_at) %><%= offer.offer_label ? ' (' + offer.offer_label + ')' : '' %>. A bigger discount replaces it.</p><% } %>
+        <form method="post" action="/admin/contacts/<%= c.id %>/offer" class="pform">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <fieldset class="ct-types ct-pcts"><legend>Discount on Pro and Teams</legend>
+            <% [10, 15, 20, 25, 30].forEach(p => { %><label><input type="radio" name="pct" value="<%= p %>" <%= p === 20 ? 'checked' : '' %>><span><%= p %>%</span></label><% }) %>
+          </fieldset>
+          <div class="ct-row">
+            <div class="pf"><label for="od">For</label><select id="od" name="days"><% [3, 7, 14, 30].forEach(d => { %><option value="<%= d %>" <%= d === 7 ? 'selected' : '' %>><%= d %> days</option><% }) %></select></div>
+            <div class="pf"><label for="oc">Tell <%= c.name.split(' ')[0] %> by</label><select id="oc" name="channel"><option value="both">SMS and email</option><option value="sms">SMS</option><option value="email">Email</option><option value="none">Don't tell them, just apply it</option></select></div>
+            <button class="pbtn primary" type="submit">Give discount</button>
+          </div>
+          <p class="small muted" style="margin:0">It shows on their dashboard and comes off at checkout until it ends.</p>
+        </form>
+      </div>
       <% } %>
-    </div>
+    </section>
 
+    <section class="panel">
+      <div class="panel-head"><h2>Timeline</h2><span class="small muted"><%= timeline.length %> <%= timeline.length === 1 ? 'entry' : 'entries' %></span></div>
+      <% if (!timeline.length) { %><p class="empty">Nothing yet. Log your first call, or send a message.</p><% } %>
+      <ol class="ct-tl">
+        <% const ST = { sent: 'Sent', failed: 'Failed', simulated: 'Test only, not sent', skipped: 'Not sent' };
+           timeline.forEach(a => { const ms = msgsFor(a); const kind = ms.length ? (ms.length > 1 ? 'both' : ms[0].channel) : a.type; const t = kind === 'both' ? ['send', 'SMS and email sent'] : ms.length ? (kind === 'sms' ? ['sms', 'SMS sent'] : ['mail', 'Email sent']) : (TYPE[a.type] || TYPE.system); %>
+        <li class="t-<%= kind === 'both' ? 'sms' : kind %>">
+          <span class="ct-ic"><%- include('_icon', { name: t[0] }) %></span>
+          <div class="ct-entry">
+            <div class="ct-meta"><b><%= t[1] %></b><span><%= when(a.created_at) %><%= a.staff_email ? ' · ' + (a.staff_name || a.staff_email.split('@')[0]) : ' · automatic' %></span></div>
+            <% if (ms.length) { ms.forEach(m => { %>
+              <div class="ct-msg"><div class="ct-msg-h"><span><%= m.channel === 'sms' ? 'SMS' : 'Email' %><%= m.subject ? ': ' + m.subject : '' %></span><span class="badge b-<%= m.status %>"><%= ST[m.status] || m.status %></span></div>
+                <p><%= m.body %></p><% if (m.error) { %><p class="small" style="color:var(--bad)"><%= m.error %></p><% } %></div>
+            <% }) } else { %><p><%= a.summary %></p><% } %>
+          </div>
+        </li>
+        <% }) %>
+      </ol>
+    </section>
+  </div>
+
+  <aside>
     <% if (account) { %>
-    <div class="panel">
-      <h2>HollaTap account</h2>
-      <p class="small">
-        Plan: <b><%= plan %></b><% if (account.plan_expires_at) { %> · renews <%= new Date(account.plan_expires_at).toLocaleDateString('en-GB') %><% } %><br>
-        <% if (account.trial_ends_at && new Date(account.trial_ends_at) > now) { %>Trial ends <%= new Date(account.trial_ends_at).toLocaleDateString('en-GB') %><br><% } %>
-        Signed up <%= new Date(account.created_at).toLocaleDateString('en-GB') %> · last seen <%= account.last_seen_at ? new Date(account.last_seen_at).toLocaleDateString('en-GB') : 'never' %><br>
-        Industry: <%= account.industry || 'not given' %> · Credit: <%= naira(account.credit_naira || 0) %><br>
-        <% if (referrer) { %>Referred by <%= referrer.email %><br><% } %>
-        <% if (team) { %>Team: <b><%= team.name %></b> (<%= account.team_role %>)<br><% } %>
-        Marketing emails: <%= account.marketing_opt_in ? 'yes' : 'no' %>
-      </p>
-      <% if (cards && cards.length) { %><p class="small" style="margin-bottom:4px"><b>Cards</b></p><% cards.forEach(k => { %><p class="small" style="margin:2px 0"><a href="/<%= k.slug %>?view=card" target="_blank" rel="noopener"><%= k.full_name %></a> · <%= k.views %> views · <%= k.saves %> saves</p><% }) %><% } %>
-      <% if (payments && payments.length && perms.includes('money')) { %><p class="small" style="margin-bottom:4px"><b>Payments</b></p><% payments.forEach(p => { %><p class="small" style="margin:2px 0"><%= new Date(p.paid_at || p.created_at).toLocaleDateString('en-GB') %> · <%= naira(p.amount_naira) %> · <%= p.kind %></p><% }) %><% } %>
-      <% if (nfc && nfc.length) { %><p class="small" style="margin-bottom:4px"><b>NFC orders</b></p><% nfc.forEach(o => { %><p class="small" style="margin:2px 0">#<%= o.id %> · <%= o.quantity %> card<%= o.quantity > 1 ? 's' : '' %> · <%= o.status %></p><% }) %><% } %>
-    </div>
+    <section class="panel">
+      <h2>Their HollaTap</h2>
+      <% if (cards && cards.length) { %>
+      <ul class="ct-list"><% cards.forEach(k => { %><li><a href="/<%= k.slug %>?view=card" target="_blank" rel="noopener"><%= k.full_name %></a><span><%= k.views %> views · <%= k.saves %> saves</span></li><% }) %></ul>
+      <% } else { %><p class="small muted">No card made yet. A good reason to call.</p><% } %>
+      <dl class="ct-dl">
+        <% if (team) { %><dt>Company team</dt><dd><%= team.name %> (<%= account.team_role %>)</dd><% } %>
+        <% if (account.plan === 'paused') { %><dt>Own Pro</dt><dd>Paused, <%= account.pro_paused_days %> days kept</dd><% } %>
+        <% if (account.industry) { %><dt>Industry</dt><dd><%= account.industry %></dd><% } %>
+        <% if (account.birthday) { %><dt>Birthday</dt><dd><%= new Date('2000-' + account.birthday + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) %></dd><% } %>
+        <% if (referrer) { %><dt>Invited by</dt><dd><%= referrer.name || referrer.email %></dd><% } %>
+        <% if (account.credit_naira) { %><dt>Credit</dt><dd><%= naira(account.credit_naira) %></dd><% } %>
+      </dl>
+      <% if (payments && payments.length && perms.includes('money')) { %><h3 class="ct-h3">Payments</h3><ul class="ct-list"><% payments.forEach(p => { %><li><span><%= p.kind === 'pro' ? 'Pro' : p.kind === 'team' ? 'Teams' : p.kind === 'nfc' ? 'Tap card' : p.kind %></span><span><%= naira(p.amount_naira) %> · <%= day(p.paid_at || p.created_at) %></span></li><% }) %></ul><% } %>
+      <% if (nfc && nfc.length) { %><h3 class="ct-h3">Tap card orders</h3><ul class="ct-list"><% nfc.forEach(o => { %><li><a href="/admin/nfc">#<%= o.id %>, <%= o.quantity %> card<%= o.quantity > 1 ? 's' : '' %></a><span><%= o.status %></span></li><% }) %></ul><% } %>
+    </section>
     <% } %>
 
     <% if (perms.includes('pipeline')) { %>
-    <div class="panel">
-      <h2>Deals</h2>
+    <section class="panel">
+      <div class="panel-head"><h2>Deals</h2><span class="small muted"><%= deals.length || 'None' %></span></div>
       <% deals.forEach(d => { %>
-        <form method="post" action="/admin/deals/<%= d.id %>" class="pform" style="border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:12px">
+      <details class="ct-deal">
+        <summary><b><%= d.title %></b><span><%= C.label(C.DEAL_STAGES, d.stage) %> · <%= naira(d.value_naira || 0) %></span></summary>
+        <form method="post" action="/admin/deals/<%= d.id %>" class="pform">
           <input type="hidden" name="_csrf" value="<%= csrf %>">
-          <b><%= d.title %></b>
-          <div class="pform row">
+          <div class="ct-row">
             <div class="pf"><label>Stage</label><select name="stage"><% C.DEAL_STAGES.forEach(([k, l]) => { %><option value="<%= k %>" <%= d.stage === k ? 'selected' : '' %>><%= l %></option><% }) %></select></div>
             <div class="pf"><label>Value (₦)</label><input name="value_naira" inputmode="numeric" value="<%= d.value_naira %>"></div>
           </div>
-          <div class="pform row">
+          <div class="ct-row">
             <div class="pf"><label>Expected month</label><input name="expected_month" type="month" value="<%= d.expected_month || '' %>"></div>
             <div class="pf"><label>If lost, why?</label><select name="lost_reason"><option value=""></option><% C.LOST_REASONS.forEach(r => { %><option <%= d.lost_reason === r ? 'selected' : '' %>><%= r %></option><% }) %></select></div>
           </div>
-          <div><button class="pbtn sm" type="submit">Save deal</button></div>
+          <button class="pbtn sm" type="submit">Save deal</button>
         </form>
+      </details>
       <% }) %>
-      <details><summary style="cursor:pointer;font-weight:700;color:var(--link)">Add a deal</summary>
-        <form method="post" action="/admin/deals" class="pform" style="margin-top:12px">
+      <details class="ct-deal ct-add"><summary><%- include('_icon', { name: 'plus' }) %>Add a deal</summary>
+        <form method="post" action="/admin/deals" class="pform">
           <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="contact_id" value="<%= c.id %>">
           <div class="pf"><label for="dp">Product</label><select id="dp" name="product"><% C.PRODUCTS.forEach(p => { %><option><%= p %></option><% }) %></select></div>
           <div class="pf"><label for="dt">Deal name</label><input id="dt" name="title" placeholder="<%= c.company || c.name %>: 40 staff cards"></div>
-          <div class="pform row"><div class="pf"><label for="dv">Value (₦)</label><input id="dv" name="value_naira" inputmode="numeric"></div><div class="pf"><label for="dm">Expected month</label><input id="dm" name="expected_month" type="month"></div></div>
+          <div class="ct-row"><div class="pf"><label for="dv">Value (₦)</label><input id="dv" name="value_naira" inputmode="numeric"></div><div class="pf"><label for="dm">Expected month</label><input id="dm" name="expected_month" type="month"></div></div>
           <div class="pf"><label for="do">Owner</label><select id="do" name="owner_id"><% staff.forEach(s => { %><option value="<%= s.id %>" <%= s.id === user.id ? 'selected' : '' %>><%= s.name || s.email %></option><% }) %></select></div>
-          <div><button class="pbtn primary sm" type="submit">Add deal</button></div>
+          <button class="pbtn primary sm" type="submit">Add deal</button>
         </form>
       </details>
-    </div>
+    </section>
     <% } %>
 
-    <% if (c.user_id && perms.includes('messages')) { %>
-    <div class="panel" id="offer">
-      <h2>Personal discount</h2>
-      <% if (account && account.offer_pct > 0 && account.offer_ends_at && new Date(account.offer_ends_at) > new Date()) { %><p class="small"><b><%= account.offer_pct %>% off</b> until <%= new Date(account.offer_ends_at).toLocaleDateString('en-GB') %><%= account.offer_label ? ' (' + account.offer_label + ')' : '' %>.</p><% } %>
-      <p class="small muted">Gives <%= c.name.split(' ')[0] %> a discount on Pro and Teams, and tells them by SMS and email.</p>
-      <form method="post" action="/admin/contacts/<%= c.id %>/offer" class="pform">
-        <input type="hidden" name="_csrf" value="<%= csrf %>">
-        <div class="pform row">
-          <div class="pf"><label for="op">Discount</label><select id="op" name="pct"><% [10, 15, 20, 25, 30].forEach(p => { %><option value="<%= p %>" <%= p === 20 ? 'selected' : '' %>><%= p %>%</option><% }) %></select></div>
-          <div class="pf"><label for="od">For</label><select id="od" name="days"><% [3, 7, 14, 30].forEach(d => { %><option value="<%= d %>" <%= d === 7 ? 'selected' : '' %>><%= d %> days</option><% }) %></select></div>
-        </div>
-        <div class="pf"><label for="oc">Tell them by</label><select id="oc" name="channel"><option value="both">SMS and email</option><option value="sms">SMS</option><option value="email">Email</option><option value="none">Don't send, just apply it</option></select></div>
-        <div><button class="pbtn primary sm" type="submit">Give discount</button></div>
-      </form>
-    </div>
-    <% } %>
-
-    <details class="panel">
-      <summary style="cursor:pointer;font-weight:800">Edit details</summary>
+    <details class="panel ct-edit">
+      <summary><%- include('_icon', { name: 'cog' }) %>Edit details</summary>
       <form method="post" action="/admin/contacts/<%= c.id %>" class="pform" style="margin-top:14px">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <%- include('_contact-fields') %>
@@ -141,12 +212,6 @@
       </form>
       <% if (role === 'owner' && !c.user_id) { %><form method="post" action="/admin/contacts/<%= c.id %>/delete" data-confirm="Delete <%= c.name %> and their history for good?" style="margin-top:14px"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="pbtn danger sm" type="submit">Delete this contact</button></form><% } %>
     </details>
-
-    <% if (messages.length) { %>
-    <div class="panel"><h2>Messages sent</h2>
-      <% messages.forEach(m => { %><p class="small" style="margin:0 0 10px"><span class="badge b-<%= m.status %>"><%= m.channel.toUpperCase() %> · <%= m.status %></span> <span class="muted"><%= fmt(m.created_at) %></span><br><%= m.subject ? m.subject + ': ' : '' %><%= (m.body || '').slice(0, 160) %></p><% }) %>
-    </div>
-    <% } %>
-  </div>
+  </aside>
 </div>
 <%- include('_bottom') %>
