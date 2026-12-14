@@ -1,6 +1,7 @@
 <%- include('_top') %>
 <%
   const tz = { timeZone: 'Africa/Lagos' };
+  const cards = typeof locals.cards !== 'undefined' ? locals.cards : [], payments = locals.payments || [], nfc = locals.nfc || [], referrer = locals.referrer || null, team = locals.team || null;
   const when = (d) => new Date(d).toLocaleString('en-GB', { ...tz, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const day = (d, y = true) => d ? new Date(d).toLocaleDateString('en-GB', { ...tz, day: 'numeric', month: 'short', ...(y ? { year: 'numeric' } : {}) }) : '';
   const now = new Date();
