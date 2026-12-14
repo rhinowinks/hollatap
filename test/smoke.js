@@ -110,6 +110,7 @@ async function pngLogo() {
     }
     {
       const home = await new Client().get('/');
+      assert(!home.text.includes('googletagmanager') && !/googletagmanager/.test(home.headers.get('content-security-policy') || ''), 'no Google tag until its IDs are set');
       assert(/<svg/.test(home.text) && /The HollaTap NFC tap card/.test(home.text) && /₦15,000/.test(home.text), 'home has demo QR and NFC section');
       const v = await new Client().get('/demo/contact.vcf');
       assert(/FN:HollaTap/.test(v.text) && /PHOTO/.test(v.text), 'demo vcf');

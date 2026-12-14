@@ -86,4 +86,16 @@ config.targets = {
 // What one SMS costs on Termii, for the costs page (naira).
 config.smsUnitCost = parseFloat(process.env.SMS_UNIT_COST_NAIRA || '5');
 config.googleEnabled = !!(config.google.clientId && config.google.clientSecret);
+// Google Ads and Google Analytics 4. Nothing loads until these are set on Render.
+// GOOGLE_ADS_ID looks like AW-123456789, GOOGLE_ADS_SIGNUP_LABEL is the label of the sign-up conversion, GA4_ID looks like G-ABC123XYZ.
+{
+  const pick = (k, re) => { const v = String(env(k, '')).trim(); return re.test(v) ? v : ''; };
+  config.ads = {
+    googleAdsId: pick('GOOGLE_ADS_ID', /^AW-\d{6,15}$/),
+    signupLabel: pick('GOOGLE_ADS_SIGNUP_LABEL', /^[A-Za-z0-9_-]{4,40}$/),
+    ga4Id: pick('GA4_ID', /^G-[A-Z0-9]{4,20}$/),
+    signupValue: parseInt(env('GOOGLE_ADS_SIGNUP_VALUE', '375'), 10) || 0, // naira one sign-up is worth, for bidding
+  };
+  config.adsEnabled = !!(config.ads.googleAdsId || config.ads.ga4Id);
+}
 module.exports = config;

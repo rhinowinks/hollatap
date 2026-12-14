@@ -19,18 +19,26 @@ app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 app.disable('x-powered-by');
 
+// Google's tag (Ads + GA4) needs these hosts, but only once its IDs are set.
+const G = config.adsEnabled ? {
+  script: ['https://*.googletagmanager.com', 'https://www.googleadservices.com', 'https://www.google.com', 'https://googleads.g.doubleclick.net'],
+  img: ['https://*.google-analytics.com', 'https://*.googletagmanager.com', 'https://*.g.doubleclick.net', 'https://www.googleadservices.com', 'https://www.google.com', 'https://www.google.com.ng'],
+  connect: ['https://*.google-analytics.com', 'https://*.analytics.google.com', 'https://*.googletagmanager.com', 'https://*.g.doubleclick.net', 'https://www.googleadservices.com', 'https://www.google.com', 'https://pagead2.googlesyndication.com'],
+  frame: ['https://bid.g.doubleclick.net', 'https://td.doubleclick.net', 'https://www.googletagmanager.com'],
+} : { script: [], img: [], connect: [], frame: [] };
+
 app.use(
   helmet({
     contentSecurityPolicy: {
       useDefaults: true,
       directives: {
         'default-src': ["'self'"],
-        'script-src': ["'self'", 'https://challenges.cloudflare.com'],
+        'script-src': ["'self'", 'https://challenges.cloudflare.com', ...G.script],
         'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
         'font-src': ["'self'", 'https://fonts.gstatic.com'],
-        'img-src': ["'self'", 'data:', 'blob:'],
-        'connect-src': ["'self'"],
-        'frame-src': ['https://challenges.cloudflare.com'],
+        'img-src': ["'self'", 'data:', 'blob:', ...G.img],
+        'connect-src': ["'self'", ...G.connect],
+        'frame-src': ['https://challenges.cloudflare.com', ...G.frame],
         'worker-src': ["'self'", 'blob:'],
         'form-action': ["'self'", 'https://checkout.paystack.com'],
         'upgrade-insecure-requests': config.isProd ? [] : null,
@@ -89,6 +97,20 @@ app.use((req, res, next) => {
   next();
 });
 app.use(require('./lib/metrics').middleware);
+// Google tag on public and member pages (not the staff panel). A new sign-up is reported once, on the first page they see after it.
+app.use((req, res, next) => {
+  res.locals.ads = config.adsEnabled && !req.path.startsWith('/admin') ? config.ads : null;
+  res.locals.signupConversion = null;
+  const s = req.session && req.session.newSignup;
+  if (s) {
+    if (!res.locals.ads || Date.now() - (s.t || 0) > 30 * 60 * 1000) delete req.session.newSignup;
+    else {
+      const render = res.render.bind(res);
+      res.render = (...args) => { delete req.session.newSignup; res.locals.signupConversion = s; return render(...args); };
+    }
+  }
+  next();
+});
 app.use(require('./lib/investor').healthMiddleware);
 // "Get your own free card" on someone's card: remember which card brought this visitor, and count the tap.
 app.use((req, res, next) => {

@@ -251,6 +251,7 @@ router.post('/verify', async (req, res) => {
     }
     await db('audit').insert({ event: 'company_login_set', user_id: user.id, detail: p.username });
     startSession(req, user, p.keep90);
+    if (isNew) req.session.newSignup = { id: user.id, m: 'company', t: Date.now() };
     req.session.flash = { type: 'success', text: `Your company login is ready. Next, add your company details. Log in next time with your username "${user.username}" and password.` };
     return res.redirect('/teams');
   }
@@ -262,6 +263,7 @@ router.post('/verify', async (req, res) => {
     user = await createUser(email, { industry: p.industry, optIn: p.optIn, ref: req.session.ref, source: req.session.firstSrc, landing: req.session.firstLanding, viaCard: req.session.viaCard });
   }
   const next = startSession(req, user, p.keep90);
+  if (isNew) req.session.newSignup = { id: user.id, m: 'email', t: Date.now() };
   if (isNew) req.session.flash = { type: 'success', text: `Welcome to HollaTap. You have ${config.pricing.trialDays} days of Pro free; no card needed.` };
   if (p.mode === 'company-login') return res.redirect(next || '/teams');
   res.redirect(next || (isNew ? '/cards/new' : '/dashboard'));
@@ -324,6 +326,7 @@ router.get('/auth/google/callback', async (req, res) => {
     await db('users').where({ id: user.id }).update({ google_sub: info.sub });
   }
   const next = startSession(req, user, req.session.gkeep);
+  if (isNew) req.session.newSignup = { id: user.id, m: 'google', t: Date.now() };
   if (isNew) req.session.flash = { type: 'success', text: `Welcome to HollaTap. You have ${config.pricing.trialDays} days of Pro free; no card needed.` };
   res.redirect(next || (isNew ? '/cards/new' : '/dashboard'));
 });
