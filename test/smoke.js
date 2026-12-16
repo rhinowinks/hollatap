@@ -774,6 +774,81 @@ async function pngLogo() {
       ok('sign-ups only: reminders, birthdays with gifts, personal discounts, pipeline, enquiry alerts and replies, free-plan limits, NFC checkout');
     }
 
+    // Partner packages: private, priced by staff (₦0 and up), never on the public site
+    {
+      let rr = await admin.get('/admin/partners');
+      assert.strictEqual(rr.status, 200, rr.text.slice(0, 300));
+      assert(/New partner package/.test(rr.text), 'partner page opens');
+      rr = await admin.post('/admin/partners', { partner_name: 'Chidi Influencer', partner_type: 'influencer', price: '50', seats: '3', term_months: '12' }, '/admin/partners');
+      assert(!(await db('partner_deals').where({ partner_name: 'Chidi Influencer' }).first()), 'prices between ₦1 and ₦99 are refused');
+      // A free package: accept and it is active at once, with free NFC cards and the line on cards
+      rr = await admin.post('/admin/partners', { partner_name: 'Chidi Influencer', partner_type: 'influencer', price: '0', seats: '3', term_months: '6', free_nfc: '2', contact_email: 'chidi@example.ng', co_brand_label: 'In partnership with Chidi', offer_days: '14' }, '/admin/partners');
+      const free = await db('partner_deals').where({ partner_name: 'Chidi Influencer' }).first();
+      assert(free && free.price_naira === 0 && free.token.length >= 20 && free.offer_expires_at, 'free package stored with a private link');
+      rr = await admin.post(`/admin/partners/${free.id}/email`, {}, '/admin/partners');
+      assert(mailer.sentLog.some((m) => m.to === 'chidi@example.ng' && (m.html || '').includes(`/partner/${free.token}`)), 'offer emailed with the link');
+      const anon = await new Client().get(`/partner/${free.token}`);
+      assert(anon.status === 200 && /For Chidi Influencer/.test(anon.text) && /Free/.test(anon.text) && /noindex/.test(anon.text) && /Create an account/.test(anon.text), 'partner sees the offer and is asked to sign in');
+      assert(!(await new Client().get('/upgrade')).text.includes('Chidi'), 'not on the public site');
+      assert.strictEqual((await new Client().get('/partner/notarealtoken1234567')).status, 404, 'wrong link is not found');
+      const chidi = new Client();
+      await chidi.login('chidi@example.ng');
+      rr = await chidi.post(`/partner/${free.token}`, {}, `/partner/${free.token}`);
+      assert.strictEqual(rr.location, '/teams', rr.location);
+      const fd = await db('partner_deals').where({ id: free.id }).first();
+      const ft = await db('teams').where({ id: fd.team_id }).first();
+      assert(fd.status === 'active' && ft && ft.seats === 3 && ft.verified && ft.partner_label === 'In partnership with Chidi', 'free package switched on');
+      const months = Math.round((new Date(ft.paid_until) - Date.now()) / (30.4 * 864e5));
+      assert(months === 6, `runs for 6 months (${months})`);
+      assert(await db('nfc_orders').where({ team_id: ft.id, kind: 'included', quantity: 2 }).first(), '2 free NFC cards ordered');
+      const tp = await chidi.get('/teams');
+      assert(/Partner package/.test(tp.text) && !/checkout\/team/.test(tp.text), 'partner team page has no public renew button');
+      rr = await chidi.post(`/partner/${free.token}`, {}, `/partner/${free.token}`).catch(() => ({ status: 0 }));
+      assert.notStrictEqual(rr.location, '/teams', 'an active offer cannot be accepted twice');
+      // The co-brand line shows on a card in the partner team
+      const cu = await db('users').where({ email: 'chidi@example.ng' }).first();
+      const [cid] = await db('cards').insert({ user_id: cu.id, team_id: ft.id, slug: 'chidi-partner', full_name: 'Chidi Okeke', accent: '#0F1B2D', template: 'classic' }).returning('id');
+      const pc = await new Client().get('/chidi-partner');
+      assert(pc.status === 200 && /In partnership with Chidi/.test(pc.text) && /Verified, Chidi Influencer/.test(pc.text), 'card shows the partner line and verified badge');
+      void cid;
+      // A paid package: accept, pay (simulated), switched on with the exact price
+      rr = await admin.post('/admin/partners', { partner_name: 'Acme Foods', partner_type: 'company', price: '₦250,000', seats: '40', term_months: '12', free_nfc: '10' }, '/admin/partners');
+      const paid = await db('partner_deals').where({ partner_name: 'Acme Foods' }).first();
+      assert.strictEqual(paid.price_naira, 250000, 'price typed with ₦ and commas');
+      rr = await admin.post('/admin/partners', { id: String(paid.id), partner_name: 'Acme Foods Ltd', partner_type: 'company', price: '200000', seats: '40', term_months: '12', free_nfc: '10' }, '/admin/partners');
+      const paid2 = await db('partner_deals').where({ id: paid.id }).first();
+      assert(paid2.partner_name === 'Acme Foods Ltd' && paid2.price_naira === 200000 && paid2.token === paid.token, 'offer changed, same link');
+      const acme = new Client();
+      await acme.login('md@acmefoods.ng');
+      rr = await acme.post(`/partner/${paid.token}`, {}, `/partner/${paid.token}`);
+      assert(rr.location && rr.location.startsWith('/pay/simulate/'), rr.location);
+      const pref = rr.location.split('/').pop();
+      const pay = await db('payments').where({ reference: pref }).first();
+      assert(pay.kind === 'partner' && pay.amount_naira === 200000 && pay.discount_naira === 0, 'charged the set price, no discounts');
+      assert.strictEqual((await db('partner_deals').where({ id: paid.id }).first()).status, 'accepted', 'accepted but not paid yet');
+      rr = await acme.post(`/pay/simulate/${pref}`, {}, `/pay/simulate/${pref}`);
+      assert.strictEqual(rr.location, '/teams');
+      const pd = await db('partner_deals').where({ id: paid.id }).first();
+      const pt = await db('teams').where({ id: pd.team_id }).first();
+      assert(pd.status === 'active' && pd.activated_how === 'paystack' && pt.seats === 40 && pt.name === 'Acme Foods Ltd', 'paid package switched on after payment');
+      // Bank transfer: accepted, then staff mark it paid
+      rr = await admin.post('/admin/partners', { partner_name: 'Lagos Creators Guild', partner_type: 'association', price: '75000', seats: '20', term_months: '12' }, '/admin/partners');
+      const bt = await db('partner_deals').where({ partner_name: 'Lagos Creators Guild' }).first();
+      const guild = new Client();
+      await guild.login('admin@creatorsguild.ng');
+      await guild.post(`/partner/${bt.token}`, {}, `/partner/${bt.token}`);
+      rr = await admin.post(`/admin/partners/${bt.id}/activate`, {}, '/admin/partners');
+      assert.strictEqual((await db('partner_deals').where({ id: bt.id }).first()).activated_how, 'marked paid', 'staff can switch on a bank-transfer partner');
+      // Cancel: link stops working
+      rr = await admin.post('/admin/partners', { partner_name: 'Old Offer', price: '0', seats: '2' }, '/admin/partners');
+      const old = await db('partner_deals').where({ partner_name: 'Old Offer' }).first();
+      rr = await admin.post(`/admin/partners/${old.id}/cancel`, {}, '/admin/partners');
+      assert.strictEqual((await new Client().get(`/partner/${old.token}`)).status, 404, 'cancelled link stops working');
+      const lp = await admin.get('/admin/partners');
+      assert(/Acme Foods Ltd/.test(lp.text) && /Copy link/.test(lp.text) && /Active/.test(lp.text), 'list shows the packages');
+      ok('partner packages: free and paid, private link, email, change, bank transfer, cancel, co-brand line on cards');
+    }
+
     console.log('\nAll smoke tests passed.');
   } catch (e) {
     console.error('\nFAILED:', e);

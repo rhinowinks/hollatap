@@ -1,0 +1,48 @@
+<%- include('_top') %><%- include('_head') %>
+<div class="tiles">
+  <div class="tile" style="--c:var(--good)"><div class="k">Active partners</div><div class="v"><%= totals.active %></div></div>
+  <div class="tile" style="--c:var(--warn)"><div class="k">Waiting to accept or pay</div><div class="v"><%= totals.waiting %></div></div>
+  <div class="tile" style="--c:var(--accent)"><div class="k">Value of active packages</div><div class="v"><%= nairaShort(totals.value) %></div></div>
+</div>
+
+<% const f = edit || {}; %>
+<details class="panel" <%= edit || !deals.length ? 'open' : '' %>><summary style="cursor:pointer;font-weight:800"><%= edit ? 'Change the offer for ' + edit.partner_name : 'New partner package' %></summary>
+  <form method="post" action="/admin/partners" class="pform" style="margin-top:12px">
+    <input type="hidden" name="_csrf" value="<%= csrf %>"><% if (edit) { %><input type="hidden" name="id" value="<%= edit.id %>"><% } %>
+    <div class="pform row">
+      <div class="pf"><label for="pn">Partner name</label><input id="pn" name="partner_name" maxlength="160" required value="<%= f.partner_name || '' %>" placeholder="Person, brand or company"></div>
+      <div class="pf"><label for="pt">Type</label><select id="pt" name="partner_type"><% types.forEach(([k, l]) => { %><option value="<%= k %>" <%= (f.partner_type || 'company') === k ? 'selected' : '' %>><%= l %></option><% }) %></select></div>
+      <div class="pf"><label for="pp">Price (₦)</label><input id="pp" name="price" inputmode="numeric" value="<%= f.price_naira != null ? f.price_naira : 0 %>"><span class="small muted">0 means free. Otherwise ₦100 or more.</span></div>
+      <div class="pf"><label for="ps">Staff cards (seats)</label><input id="ps" name="seats" inputmode="numeric" value="<%= f.seats || 10 %>"></div>
+      <div class="pf"><label for="pm">Runs for (months)</label><input id="pm" name="term_months" inputmode="numeric" value="<%= f.term_months || 12 %>"></div>
+      <div class="pf"><label for="pnfc">Free NFC cards</label><input id="pnfc" name="free_nfc" inputmode="numeric" value="<%= f.free_nfc || 0 %>"></div>
+    </div>
+    <div class="pform row">
+      <div class="pf"><label for="pcn">Contact name</label><input id="pcn" name="contact_name" maxlength="120" value="<%= f.contact_name || '' %>"></div>
+      <div class="pf"><label for="pce">Contact email</label><input id="pce" name="contact_email" type="email" value="<%= f.contact_email || '' %>"></div>
+      <div class="pf"><label for="pcp">Contact phone</label><input id="pcp" name="contact_phone" maxlength="40" value="<%= f.contact_phone || '' %>"></div>
+      <div class="pf"><label for="pod">Offer open for (days)</label><input id="pod" name="offer_days" inputmode="numeric" value="<%= edit ? '' : 30 %>" placeholder="<%= edit ? 'Keep as is' : '' %>"><span class="small muted">Blank or 0 = no end date.</span></div>
+    </div>
+    <div class="pf"><label for="pcb">Line on their cards (optional)</label><input id="pcb" name="co_brand_label" maxlength="80" value="<%= f.co_brand_label || '' %>" placeholder="e.g. In partnership with HollaTap"><span class="small muted">Shown next to the ✓ Verified badge on every card in their team.</span></div>
+    <div class="pf"><label for="pno">Notes (staff only)</label><textarea id="pno" name="notes" maxlength="2000"><%= f.notes || '' %></textarea></div>
+    <div class="btn-row"><button class="pbtn primary sm" type="submit"><%= edit ? 'Save changes' : 'Make the package' %></button><% if (edit) { %><a class="pbtn sm ghost" href="/admin/partners">Cancel</a><% } %></div>
+  </form>
+</details>
+
+<div class="tw"><table class="pt"><thead><tr><th>Partner</th><th>Package</th><th>Price</th><th>Status</th><th>Link and actions</th></tr></thead><tbody>
+<% if (!deals.length) { %><tr><td colspan="5" class="empty">No partner packages yet. Make the first one above.</td></tr><% } %>
+<% deals.forEach(d => { %><tr>
+  <td><b><%= d.partner_name %></b><br><span class="small muted"><%= typeLabel(d.partner_type) %><%= d.contact_email ? ' · ' + d.contact_email : '' %><%= d.contact_phone ? ' · ' + d.contact_phone : '' %></span><% if (d.notes) { %><br><span class="small muted"><%= d.notes %></span><% } %></td>
+  <td class="small"><%= d.seats %> seat<%= d.seats === 1 ? '' : 's' %> · <%= d.term_months %> mo<%= d.free_nfc ? ' · ' + d.free_nfc + ' NFC' : '' %><% if (d.co_brand_label) { %><br>"<%= d.co_brand_label %>"<% } %><% if (d.team) { %><br><%= d.used %> of <%= d.seats %> used<%= d.team.paid_until ? ' · until ' + new Date(d.team.paid_until).toLocaleDateString('en-GB') : '' %><% } %></td>
+  <td><b><%= d.price_naira > 0 ? naira(d.price_naira) : 'Free' %></b></td>
+  <td><span class="badge b-<%= d.status === 'active' ? 'won' : d.status === 'cancelled' ? 'lost' : 'new' %>"><%= d.status === 'offered' ? (d.open ? 'Offered' : 'Expired') : d.status === 'accepted' ? 'Accepted, not paid' : d.status === 'active' ? 'Active' : 'Cancelled' %></span><% if (d.offer_expires_at && d.status === 'offered') { %><br><span class="small muted">open until <%= new Date(d.offer_expires_at).toLocaleDateString('en-GB') %></span><% } %></td>
+  <td>
+    <% if (d.status !== 'cancelled') { %><button class="pbtn sm" type="button" data-copy="<%= d.link %>">Copy link</button><% } %>
+    <% if (d.status === 'offered' && d.open && d.contact_email) { %><form method="post" action="/admin/partners/<%= d.id %>/email" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="pbtn sm" type="submit">Email offer</button></form><% } %>
+    <% if (d.status === 'offered') { %><a class="pbtn sm ghost" href="/admin/partners?edit=<%= d.id %>">Change</a><% } %>
+    <% if (d.status === 'accepted') { %><form method="post" action="/admin/partners/<%= d.id %>/activate" style="display:inline" data-confirm="Switch <%= d.partner_name %> on now? Use this when they paid by bank transfer or cash."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="pbtn sm primary" type="submit">Mark paid and switch on</button></form><% } %>
+    <% if (d.status === 'offered' || d.status === 'accepted') { %><form method="post" action="/admin/partners/<%= d.id %>/cancel" style="display:inline" data-confirm="Cancel this offer? The link will stop working."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="pbtn sm ghost danger" type="submit">Cancel</button></form><% } %>
+  </td>
+</tr><% }) %>
+</tbody></table></div>
+<%- include('_bottom') %>

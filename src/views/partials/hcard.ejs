@@ -9,6 +9,7 @@
       <p class="hc-title"><%= [card.job_title, card.company].filter(Boolean).join(' · ') %></p>
       <% if (verified || founding) { %><div class="hc-badges">
         <% if (verified) { %><span>✓ Verified, <%= teamName %></span><% } %>
+        <% if (verified && typeof partnerLabel !== 'undefined' && partnerLabel) { %><span><%= partnerLabel %></span><% } %>
         <% if (founding) { %><span>Founding member</span><% } %>
       </div><% } %>
     </div>

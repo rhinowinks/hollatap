@@ -30,7 +30,7 @@ function roleOf(user) {
   return ['owner', 'sales', 'support'].includes(user.staff_role) ? user.staff_role : null;
 }
 const CAN = {
-  owner: ['dashboard', 'contacts', 'pipeline', 'messages', 'bulk', 'occasions', 'money', 'nfc', 'affiliates', 'staff', 'reports', 'settings', 'demo', 'users', 'promos', 'enquiries', 'referrals'],
+  owner: ['dashboard', 'contacts', 'pipeline', 'messages', 'bulk', 'occasions', 'money', 'nfc', 'affiliates', 'staff', 'reports', 'settings', 'demo', 'users', 'promos', 'enquiries', 'referrals', 'partners'],
   sales: ['dashboard', 'contacts', 'pipeline', 'messages', 'occasions', 'nfc', 'enquiries', 'referrals'],
   support: ['dashboard', 'contacts', 'messages', 'nfc', 'referrals'],
 };

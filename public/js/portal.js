@@ -61,6 +61,16 @@
     if (m && !window.confirm(m)) e.preventDefault();
   });
 
+  // Copy a link: a button with data-copy="text" puts the text on the clipboard
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-copy]');
+    if (!b) return;
+    var t = b.getAttribute('data-copy');
+    var done = function () { var old = b.textContent; b.textContent = 'Copied'; setTimeout(function () { b.textContent = old; }, 1500); };
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, function () { window.prompt('Copy this link', t); });
+    else window.prompt('Copy this link', t);
+  });
+
   // Select all rows
   var all = document.getElementById('select-all');
   if (all) all.addEventListener('change', function () {

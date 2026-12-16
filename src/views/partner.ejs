@@ -1,0 +1,47 @@
+<%- include('partials/header') %>
+<section class="section"><div class="narrow" style="max-width:620px">
+  <p class="small muted" style="margin:0">HollaTap partner package</p>
+  <h1 style="font-size:30px;margin-top:4px">For <%= deal.partner_name %></h1>
+  <p class="muted">A company card package arranged for you by the HollaTap team.</p>
+
+  <div class="card-box">
+    <h2 style="font-size:20px">What's included</h2>
+    <ul style="padding-left:20px;line-height:1.8;margin:0">
+      <li>Digital business cards for up to <b><%= deal.seats %></b> <%= deal.seats === 1 ? 'person' : 'staff' %>, in your own design</li>
+      <li>Your logo and colours on every card, with the ✓ Verified badge</li>
+      <li>One dashboard to add and remove people</li>
+      <li>No "Made free with HollaTap" line on your cards</li>
+      <% if (deal.free_nfc > 0) { %><li><b><%= deal.free_nfc %></b> NFC tap card<%= deal.free_nfc === 1 ? '' : 's' %> printed and delivered</li><% } %>
+      <% if (deal.co_brand_label) { %><li>Your cards show "<%= deal.co_brand_label %>"</li><% } %>
+      <li>Runs for <b><%= deal.term_months %> month<%= deal.term_months === 1 ? '' : 's' %></b> from the day it starts</li>
+    </ul>
+    <p style="font-size:26px;font-weight:800;margin:14px 0 0"><%= deal.price_naira > 0 ? '₦' + deal.price_naira.toLocaleString('en-NG') : 'Free' %></p>
+    <p class="small muted" style="margin:2px 0 0"><%= deal.price_naira > 0 ? 'One payment by card or bank transfer through Paystack.' : 'No payment needed.' %></p>
+  </div>
+
+  <% if (deal.status === 'active') { %>
+    <div class="card-box"><p style="margin:0"><b>This package is active.</b> <% if (mine) { %><a href="/teams">Open your team</a> to add your staff.<% } else { %>Sign in with the account that accepted it to manage your team.<% } %></p></div>
+  <% } else if (!open) { %>
+    <div class="card-box"><p style="margin:0">This offer has expired. Please contact HollaTap and we'll send you a new link.</p></div>
+  <% } else if (!user) { %>
+    <div class="card-box">
+      <h2 style="font-size:20px">Accept the offer</h2>
+      <p>Sign in or create a free account first. You'll come straight back here.</p>
+      <div class="btn-row" style="flex-direction:column;align-items:stretch">
+        <a class="btn primary" href="/signup/company">Create an account</a>
+        <a class="btn" href="/login/company">I already have an account</a>
+      </div>
+    </div>
+  <% } else if (blocked) { %>
+    <div class="card-box"><p style="margin:0">You're signed in as <b><%= user.email %></b>, which is a staff member of another company team. Sign out and use a different account, or contact HollaTap.</p></div>
+  <% } else { %>
+    <form method="post" action="/partner/<%= deal.token %>" class="card-box">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <h2 style="font-size:20px">Accept the offer</h2>
+      <p>You're signed in as <b><%= user.email %></b>. <%= myTeam ? `We'll apply the package to your team, ${myTeam.name}.` : `We'll set up a team called ${deal.partner_name} for you.` %></p>
+      <div class="btn-row"><button class="btn primary" type="submit"><%= deal.price_naira > 0 ? 'Accept and pay ₦' + deal.price_naira.toLocaleString('en-NG') : 'Accept and start' %></button></div>
+    </form>
+  <% } %>
+  <% if (deal.offer_expires_at && open) { %><p class="small muted">Offer open until <%= new Date(deal.offer_expires_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) %>.</p><% } %>
+</div></section>
+<%- include('partials/footer') %>

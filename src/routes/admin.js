@@ -664,6 +664,102 @@ router.post('/admin/promos/:id/delete', need('promos'), async (req, res) => {
   res.redirect('/admin/promos');
 });
 
+// ---------- partner packages (private, priced by hand; never on the public site) ----------
+const partnersLib = require('../lib/partners');
+const partnerRow = (b) => {
+  const price = toInt(b.price);
+  return {
+    partner_name: clean(b.partner_name, 160),
+    partner_type: partnersLib.TYPES.some((t) => t[0] === b.partner_type) ? b.partner_type : 'company',
+    contact_name: clean(b.contact_name, 120) || null,
+    contact_email: cleanEmail(b.contact_email) || null,
+    contact_phone: clean(b.contact_phone, 40) || null,
+    seats: Math.min(5000, Math.max(1, toInt(b.seats) || 1)),
+    price_naira: price,
+    term_months: Math.min(60, Math.max(1, toInt(b.term_months) || 12)),
+    free_nfc: Math.min(5000, toInt(b.free_nfc)),
+    co_brand_label: clean(b.co_brand_label, 80) || null,
+    notes: clean(b.notes, 2000) || null,
+    offer_expires_at: toInt(b.offer_days) ? addDays(new Date(), toInt(b.offer_days)) : null,
+  };
+};
+const partnerLink = (d) => `${config.baseUrl}/partner/${d.token}`;
+
+router.get('/admin/partners', need('partners'), async (req, res) => {
+  const deals = await db('partner_deals').orderBy('id', 'desc').limit(500);
+  const teams = deals.some((d) => d.team_id) ? await db('teams').whereIn('id', deals.filter((d) => d.team_id).map((d) => d.team_id)) : [];
+  const members = teams.length ? await db('users').whereIn('team_id', teams.map((t) => t.id)).select('team_id').count({ n: '*' }).groupBy('team_id') : [];
+  deals.forEach((d) => {
+    d.team = teams.find((t) => t.id === d.team_id) || null;
+    d.used = Number((members.find((m) => m.team_id === d.team_id) || {}).n || 0);
+    d.link = partnerLink(d);
+    d.open = partnersLib.offerOpen(d);
+  });
+  const edit = req.query.edit ? deals.find((d) => String(d.id) === String(req.query.edit) && d.status === 'offered') : null;
+  page(res, 'partners', 'Partner packages', {
+    section: 'biz',
+    intro: 'Company packages for influencers, brands and partner companies, at a price you set (₦0 for free). Not shown on the website: each partner gets a private link.',
+    deals, edit, types: partnersLib.TYPES, typeLabel: partnersLib.typeLabel,
+    totals: { active: deals.filter((d) => d.status === 'active').length, waiting: deals.filter((d) => d.status === 'offered' || d.status === 'accepted').length, value: deals.filter((d) => d.status === 'active').reduce((a, d) => a + d.price_naira, 0) },
+  });
+});
+
+router.post('/admin/partners', need('partners'), async (req, res) => {
+  const row = partnerRow(req.body);
+  if (!row.partner_name) { flash(req, 'warn', 'Enter the partner name.'); return res.redirect('/admin/partners'); }
+  if (row.price_naira > 0 && row.price_naira < 100) { flash(req, 'warn', 'Set the price to ₦0 (free) or at least ₦100: Paystack cannot take less.'); return res.redirect('/admin/partners'); }
+  if (req.body.id) {
+    const d = await db('partner_deals').where({ id: req.body.id }).first();
+    if (!d || d.status !== 'offered') { flash(req, 'warn', 'Only offers nobody has accepted yet can be changed. Make a new one instead.'); return res.redirect('/admin/partners'); }
+    if (!toInt(req.body.offer_days)) row.offer_expires_at = d.offer_expires_at;
+    await db('partner_deals').where({ id: d.id }).update({ ...row, updated_at: new Date() });
+    await db('audit').insert({ event: 'partner_edit', user_id: req.user.id, detail: `${row.partner_name} (deal ${d.id}) ₦${row.price_naira}` });
+    flash(req, 'success', `Saved. The same link still works for ${row.partner_name}.`);
+    return res.redirect('/admin/partners');
+  }
+  const token = require('crypto').randomBytes(18).toString('base64url');
+  const [created] = await db('partner_deals').insert({ ...row, token, created_by: req.user.id }).returning('id');
+  const id = typeof created === 'object' ? created.id : created;
+  await db('audit').insert({ event: 'partner_new', user_id: req.user.id, detail: `${row.partner_name} (deal ${id}) ₦${row.price_naira}, ${row.seats} seats` });
+  flash(req, 'success', `Partner package made for ${row.partner_name}. Copy the link below and send it to them.`);
+  res.redirect('/admin/partners');
+});
+
+router.post('/admin/partners/:id/email', need('partners'), async (req, res) => {
+  const d = await db('partner_deals').where({ id: req.params.id }).first();
+  if (!d || !d.contact_email || !partnersLib.offerOpen(d)) { flash(req, 'warn', 'Add a contact email, and make sure the offer is still open.'); return res.redirect('/admin/partners'); }
+  const price = d.price_naira > 0 ? naira(d.price_naira) : 'free';
+  await mailer.send({
+    to: d.contact_email,
+    subject: `Your HollaTap partner package, ${d.partner_name}`,
+    title: 'Your partner package',
+    html: `<p>Hello${d.contact_name ? ' ' + d.contact_name.split(' ')[0] : ''},</p><p>We've set up a HollaTap company card package for <b>${d.partner_name}</b>: digital business cards for up to ${d.seats} ${d.seats === 1 ? 'person' : 'staff'}, in your own design, for ${d.term_months} month${d.term_months === 1 ? '' : 's'}${d.free_nfc ? `, with ${d.free_nfc} NFC tap card${d.free_nfc === 1 ? '' : 's'}` : ''}. Price: <b>${price}</b>.</p><p><a href="${partnerLink(d)}" style="color:#C2410C;font-weight:700">See your package and accept it</a></p><p>Any questions, just reply to this email.</p>`,
+    text: `Your HollaTap partner package for ${d.partner_name} (${price}): ${partnerLink(d)}`,
+  });
+  await db('audit').insert({ event: 'partner_email', user_id: req.user.id, detail: `${d.partner_name} (deal ${d.id}) to ${d.contact_email}` });
+  flash(req, 'success', `Offer emailed to ${d.contact_email}.`);
+  res.redirect('/admin/partners');
+});
+
+// For partners who paid by bank transfer or cash, or a free package someone accepted while it was priced.
+router.post('/admin/partners/:id/activate', need('partners'), async (req, res) => {
+  const d = await db('partner_deals').where({ id: req.params.id }).first();
+  if (!d || d.status !== 'accepted') { flash(req, 'warn', 'The partner must accept the offer first, so their team exists.'); return res.redirect('/admin/partners'); }
+  await db.transaction((trx) => partnersLib.activate(trx, d, { how: 'marked paid', userId: d.accepted_by }));
+  await db('audit').insert({ event: 'partner_marked_paid', user_id: req.user.id, detail: `${d.partner_name} (deal ${d.id})` });
+  flash(req, 'success', `${d.partner_name} is active.`);
+  res.redirect('/admin/partners');
+});
+
+router.post('/admin/partners/:id/cancel', need('partners'), async (req, res) => {
+  const d = await db('partner_deals').where({ id: req.params.id }).first();
+  if (!d || d.status === 'active') { flash(req, 'warn', 'An active package cannot be cancelled here. It ends on its own on the end date.'); return res.redirect('/admin/partners'); }
+  await db('partner_deals').where({ id: d.id }).update({ status: 'cancelled', updated_at: new Date() });
+  await db('audit').insert({ event: 'partner_cancel', user_id: req.user.id, detail: `${d.partner_name} (deal ${d.id})` });
+  flash(req, 'success', 'Offer cancelled. The link no longer works.');
+  res.redirect('/admin/partners');
+});
+
 // ---------- reports ----------
 router.get('/admin/reports', need('reports'), async (req, res) => {
   const d = days(req);

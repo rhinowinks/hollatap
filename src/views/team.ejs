@@ -5,7 +5,7 @@
       <h1 style="font-size:34px"><%= team.name %> <% if (paid && team.verified) { %><span class="badge">✓ Verified</span><% } %></h1>
       <p class="muted" style="margin:0"><% if (paid) { %>Paid for <%= team.seats %> staff until <%= new Date(team.paid_until).toLocaleDateString('en-GB') %>.<% } else { %>Not active yet. Staff cards show the HollaTap footer and no verified badge until you pay.<% } %></p>
     </div>
-    <% if (admin) { %><div class="btn-row"><a class="btn primary" href="/checkout/team?qty=<%= Math.max(config.pricing.teamMinSeats, used) %>"><%= paid ? 'Add seats or renew' : 'Activate Teams' %></a></div><% } %>
+    <% if (admin && team.partner_deal_id) { %><p class="small muted" style="margin:0;max-width:260px">Partner package. To add seats or renew, contact HollaTap at <a href="mailto:<%= config.supportEmail %>"><%= config.supportEmail %></a>.</p><% } else if (admin) { %><div class="btn-row"><a class="btn primary" href="/checkout/team?qty=<%= Math.max(config.pricing.teamMinSeats, used) %>"><%= paid ? 'Add seats or renew' : 'Activate Teams' %></a></div><% } %>
   </div>
 
   <% if (!admin) { %>

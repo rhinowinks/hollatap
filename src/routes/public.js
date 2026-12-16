@@ -349,6 +349,7 @@ router.get('/:slug', async (req, res, next) => {
     footer: showFooter(card, plan),
     verified: !!(team && team.verified && isFuture(team.paid_until)),
     teamName: team ? team.name : null,
+    partnerLabel: team && team.partner_label && isFuture(team.paid_until) ? team.partner_label : null,
     founding: !!owner.founding_member,
     onAccent: onColour(card.accent),
     wa: waNumber(card.whatsapp || ''),

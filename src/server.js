@@ -132,6 +132,7 @@ app.use(require('./routes/auth'));
 app.use(require('./routes/pay'));
 app.use(require('./routes/dashboard'));
 app.use(require('./routes/teams'));
+app.use(require('./routes/partners'));
 app.use(require('./routes/adminauth'));
 app.use(require('./routes/admin'));
 app.use(require('./routes/landing'));

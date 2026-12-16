@@ -137,6 +137,9 @@ async function fulfil(reference, { paidAmountNaira } = {}) {
           await trx('nfc_orders').insert({ user_id: user.id, team_id: team.id, quantity: freeCards, kind: 'included', status: 'new', payment_id: pay.id });
         }
       }
+    } else if (pay.kind === 'partner') {
+      const deal = await trx('partner_deals').where({ id: pay.target_id }).first();
+      if (deal) await require('./partners').activate(trx, deal, { how: 'paystack', userId: user.id, paymentId: pay.id });
     } else if (pay.kind === 'nfc' || pay.kind === 'nfc_replacement') {
       await trx('nfc_orders').insert({
         user_id: user.id,
@@ -157,8 +160,8 @@ async function fulfil(reference, { paidAmountNaira } = {}) {
 
     await trx('payments').where({ id: pay.id }).update({ status: 'success', paid_at: now, updated_at: now });
 
-    // Referral rewards: only once per referred user (first successful payment)
-    if (user.referred_by) {
+    // Referral rewards: only once per referred user (first successful payment). Partner packages are priced by hand, so no rewards.
+    if (user.referred_by && pay.kind !== 'partner') {
       const prior = await trx('payments').where({ user_id: user.id, status: 'success' }).whereNot({ id: pay.id }).first();
       const referrer = await trx('users').where({ id: user.referred_by }).first();
       const staffReferrer = referrer && (referrer.is_admin || referrer.staff_role || config.adminEmails.includes(referrer.email));

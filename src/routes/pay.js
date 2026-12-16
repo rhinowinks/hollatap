@@ -117,7 +117,7 @@ router.get('/pay/callback', requireUser, async (req, res) => {
     console.error('[paystack verify]', e.message);
     req.session.flash = { type: 'warn', text: "We're confirming your payment. It will show within a few minutes." };
   }
-  res.redirect(pay.kind === 'team' ? '/teams' : '/dashboard');
+  res.redirect(pay.kind === 'team' || pay.kind === 'partner' ? '/teams' : '/dashboard');
 });
 
 // Development only: simulate a successful payment when Paystack keys are not set.
@@ -134,7 +134,7 @@ router.post('/pay/simulate/:ref', requireUser, async (req, res) => {
   if (!pay) return res.redirect('/dashboard');
   await fulfil(pay.reference);
   req.session.flash = { type: 'success', text: 'Test payment applied.' };
-  res.redirect(pay.kind === 'team' ? '/teams' : '/dashboard');
+  res.redirect(pay.kind === 'team' || pay.kind === 'partner' ? '/teams' : '/dashboard');
 });
 
 module.exports = router;
