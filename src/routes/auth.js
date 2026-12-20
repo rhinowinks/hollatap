@@ -106,8 +106,9 @@ router.get('/signup', async (req, res) => {
   const name = cleanName(req.query.name);
   if (name) req.session.prefillName = name;
   if (req.user) {
-    if (name && !req.user.name) {
-      await db('users').where({ id: req.user.id }).update({ name });
+    // Already logged in: the name they typed starts a new card instead of a second account.
+    if (name) {
+      if (!req.user.name) await db('users').where({ id: req.user.id }).update({ name });
       return res.redirect('/cards/new');
     }
     return res.redirect('/dashboard');

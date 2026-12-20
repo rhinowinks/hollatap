@@ -124,6 +124,10 @@ async function pngLogo() {
       assert.strictEqual(ada.name, 'Ada Okafor', 'name from home page saved');
       const ce = await nm.get('/cards/new');
       assert(/value="Ada Okafor"/.test(ce.text), 'card form prefilled with the name');
+      const again = await nm.get('/signup?name=Bola%20Ade');
+      assert.strictEqual(again.location, '/cards/new', 'logged-in visitors go straight to a new card');
+      const ce2 = await nm.get('/cards/new');
+      assert(/value="Bola Ade"/.test(ce2.text), 'new card prefilled with the name typed on the home page');
       const v = await new Client().get('/demo/contact.vcf');
       assert(/FN:HollaTap/.test(v.text) && /PHOTO/.test(v.text), 'demo vcf');
     }
