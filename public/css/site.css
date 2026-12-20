@@ -262,7 +262,7 @@ section h2{font-size:clamp(28px,3.6vw,44px);letter-spacing:-.025em;line-height:1
 .ho-ribbon{position:relative;background:#FF5A1F;color:#0F1B2D;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 20px;padding:10px 20px;font-size:15px;font-weight:700;text-align:center}
 .ho-count{background:#0F1B2D;color:#fff;border-radius:999px;padding:4px 14px;font-size:14px}
 .ho-main{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:56px 20px 36px;gap:22px}
-.ho-main h1{margin:0;font-size:clamp(36px,5.2vw,68px);line-height:1.04;font-weight:800;letter-spacing:-1.5px;max-width:780px;color:#fff}
+.ho-main h1{margin:0;font-size:clamp(27px,3.9vw,51px);line-height:1.08;font-weight:800;letter-spacing:-1.1px;max-width:600px;color:#fff}
 .ho-sub{margin:0;font-size:clamp(17px,1.6vw,20px);line-height:1.5;color:#C9D1DC;max-width:640px}
 .ho-form{margin-top:8px;width:100%;max-width:620px;background:#fff;border-radius:16px;padding:22px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;text-align:left}
 .ho-form label{color:#0F1B2D;font-size:22px;line-height:28px;font-weight:800}
@@ -282,7 +282,7 @@ section h2{font-size:clamp(28px,3.6vw,44px);letter-spacing:-.025em;line-height:1
 .ho-more a{color:#fff;font-weight:700}
 @media (max-width:600px){
   .ho-main{padding:36px 18px 24px;align-items:flex-start;text-align:left}
-  .ho-main h1{letter-spacing:-.8px}
+  .ho-main h1{letter-spacing:-.6px}
   .ho-form{padding:18px}
   .ho-form label{font-size:19px;line-height:25px}
   .ho-cta{width:100%}
