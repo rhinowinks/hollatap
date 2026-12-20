@@ -60,18 +60,38 @@ async function qrSvg(url) {
   return qrCache.get(url);
 }
 
+// The home page is a single-screen offer page; the full tour of the product lives at /welcome.
 router.get('/', async (req, res) => {
   const founding = await foundingAvailable();
-  const B = config.baseUrl;
   const P = config.pricing;
-  res.render('home', {
+  res.render('offer', {
     title: 'HollaTap: your business card, one tap away',
     seoTitle: 'Free Digital Business Card & Custom NFC Tap Cards in Nigeria | HollaTap',
     description: `Create a free digital business card in 2 minutes or order custom NFC tap cards in Lagos (${naira(P.nfcCard)}, delivered in 2 to 3 working days). One-tap contact save, WhatsApp links and team dashboards. Pay with Paystack.`,
     canonical: '/',
+    founding, marketing: true, endBand: false,
+    jsonld: homeJsonld(founding),
+  });
+});
+
+router.get('/welcome', async (req, res) => {
+  const founding = await foundingAvailable();
+  const P = config.pricing;
+  res.render('home', {
+    title: 'How HollaTap works',
+    seoTitle: 'How HollaTap Works: Digital Business Cards & NFC Tap Cards in Nigeria | HollaTap',
+    description: `See how HollaTap works: a free digital business card in 2 minutes, custom NFC tap cards in Lagos (${naira(P.nfcCard)}), one-tap contact save, WhatsApp links and team dashboards.`,
+    canonical: '/welcome',
     blogPosts: require('./blog').posts(),
     founding, marketing: true, demoQr: await qrSvg(`${siteUrl(req)}/demo`),
-    jsonld: {
+    jsonld: { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: HOME_FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
+  });
+});
+
+function homeJsonld(founding) {
+  const B = config.baseUrl;
+  const P = config.pricing;
+  return {
       '@context': 'https://schema.org',
       '@graph': [
         { '@type': 'Organization', '@id': `${B}/#org`, name: 'HollaTap', url: `${B}/`, logo: `${B}/brand/app-icon-192.png`, email: config.supportEmail,
@@ -88,12 +108,10 @@ router.get('/', async (req, res) => {
           ], publisher: { '@id': `${B}/#org` } },
         { '@type': 'Product', name: 'HollaTap NFC business card', description: 'A tap-to-share NFC business card with a QR code on the back. Opens your HollaTap digital business card on any phone, no app needed.',
           image: `${B}/brand/nfc-mockup.png`, brand: { '@type': 'Brand', name: 'HollaTap' },
-          offers: { '@type': 'Offer', price: String(P.nfcCard), priceCurrency: 'NGN', availability: 'https://schema.org/InStock', areaServed: 'NG', url: `${B}/#nfc` } },
-        { '@type': 'FAQPage', mainEntity: HOME_FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
+          offers: { '@type': 'Offer', price: String(P.nfcCard), priceCurrency: 'NGN', availability: 'https://schema.org/InStock', areaServed: 'NG', url: `${B}/welcome#nfc` } },
       ],
-    },
-  });
-});
+  };
+}
 
 router.get('/for-teams', async (req, res) => {
   res.render('for-teams', {
@@ -156,7 +174,7 @@ router.get('/terms', (req, res) => res.render('terms', { title: 'Terms of servic
 router.get('/affiliates', (req, res) => res.render('affiliates', { title: 'Earn with HollaTap' }));
 
 router.get('/robots.txt', (req, res) => {
-  const rules = ['Allow: /$', 'Allow: /instant', 'Allow: /upgrade', 'Allow: /for-teams', 'Allow: /for/', 'Allow: /guides/', 'Allow: /blog', 'Allow: /demo', 'Allow: /affiliates',
+  const rules = ['Allow: /$', 'Allow: /welcome', 'Allow: /instant', 'Allow: /upgrade', 'Allow: /for-teams', 'Allow: /for/', 'Allow: /guides/', 'Allow: /blog', 'Allow: /demo', 'Allow: /affiliates',
     'Allow: /signup', 'Allow: /sitemap.xml', 'Allow: /privacy', 'Allow: /terms', 'Allow: /brand/', 'Allow: /img/', 'Allow: /css/', 'Allow: /js/', 'Disallow: /'];
   // Search engines and AI search assistants may read the public pages; cards and accounts stay private.
   const bots = ['Googlebot', 'Bingbot', 'GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'Google-Extended', 'PerplexityBot', 'ClaudeBot', 'Claude-SearchBot', 'Applebot', '*'];
@@ -187,7 +205,7 @@ router.get('/unsubscribe/:id/:token', async (req, res) => {
 });
 
 router.get('/sitemap.xml', (req, res) => {
-  const pages = [['/', '1.0', 'weekly'], ['/for-teams', '0.9', 'weekly'], ['/upgrade', '0.8', 'weekly'], ['/instant', '0.8', 'monthly'],
+  const pages = [['/', '1.0', 'weekly'], ['/welcome', '0.9', 'weekly'], ['/for-teams', '0.9', 'weekly'], ['/upgrade', '0.8', 'weekly'], ['/instant', '0.8', 'monthly'],
     ['/for/restaurants', '0.8', 'monthly'], ['/for/real-estate', '0.8', 'monthly'], ['/guides/nfc-business-card-price-nigeria', '0.8', 'monthly'],
     ...require('./blog').blogPaths.map((u) => [u, u === '/blog' ? '0.8' : '0.7', u === '/blog' ? 'weekly' : 'monthly']),
     ['/demo', '0.6', 'monthly'], ['/signup', '0.6', 'monthly'], ['/affiliates', '0.4', 'monthly'], ['/privacy', '0.2', 'yearly'], ['/terms', '0.2', 'yearly']];

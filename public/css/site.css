@@ -251,3 +251,42 @@ section h2{font-size:clamp(28px,3.6vw,44px);letter-spacing:-.025em;line-height:1
 .blog-next b{font-size:19px}
 .blog-next p{margin:0 0 8px;color:var(--mist)}
 .blog-next .btn{border-color:#fff}
+
+/* ---------- Offer home page (/) ---------- */
+.ho{position:relative;overflow:hidden;background:var(--navy,#0F1B2D);color:#fff;min-height:calc(100vh - 72px);display:flex;flex-direction:column}
+.ho-bg{position:absolute;inset:0}
+.ho-slide{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:hofade 42s linear infinite both}
+@keyframes hofade{0%{opacity:0}2%{opacity:1}14.3%{opacity:1}16.3%{opacity:0}100%{opacity:0}}
+@media (prefers-reduced-motion: reduce){.ho-slide{animation:none}}
+.ho-shade{position:absolute;inset:0;background:rgba(15,27,45,.74)}
+.ho-ribbon{position:relative;background:#FF5A1F;color:#0F1B2D;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 20px;padding:10px 20px;font-size:15px;font-weight:700;text-align:center}
+.ho-count{background:#0F1B2D;color:#fff;border-radius:999px;padding:4px 14px;font-size:14px}
+.ho-main{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:56px 20px 36px;gap:22px}
+.ho-main h1{margin:0;font-size:clamp(36px,5.2vw,68px);line-height:1.04;font-weight:800;letter-spacing:-1.5px;max-width:780px;color:#fff}
+.ho-sub{margin:0;font-size:clamp(17px,1.6vw,20px);line-height:1.5;color:#C9D1DC;max-width:640px}
+.ho-form{margin-top:8px;width:100%;max-width:620px;background:#fff;border-radius:16px;padding:22px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;text-align:left}
+.ho-form label{color:#0F1B2D;font-size:22px;line-height:28px;font-weight:800}
+.ho-row{display:flex;flex-wrap:wrap;gap:10px}
+.ho-row input{flex:1 1 240px;min-width:0;height:54px;border:0;border-radius:10px;background:#FAF6F0;padding:0 16px;font:inherit;font-size:17px;color:#0F1B2D}
+.ho-row input::placeholder{color:#5B6573}
+.ho-cta{flex:0 0 auto;height:54px;border:0;border-radius:10px;background:#FF5A1F;color:#0F1B2D;padding:0 26px;font:inherit;font-size:17px;font-weight:800;cursor:pointer}
+.ho-cta:hover{background:#FF7A47}
+.ho-note{margin:0;font-size:14px;line-height:20px;color:#5B6573}
+.ho-ticks{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:10px 28px;font-size:15px;font-weight:700}
+.ho-ticks li{display:flex;align-items:center;gap:8px}
+.ho-prices{position:relative;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;padding:0 20px 18px}
+.ho-prices a{background:rgba(15,27,45,.55);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:10px 18px;font-size:15px;color:#fff;text-decoration:none}
+.ho-prices a.hot{background:#FF5A1F;border-color:#FF5A1F;color:#0F1B2D}
+.ho-prices a:hover{border-color:#fff}
+.ho-more{position:relative;text-align:center;margin:0;padding:0 20px 22px;font-size:15px}
+.ho-more a{color:#fff;font-weight:700}
+@media (max-width:600px){
+  .ho-main{padding:36px 18px 24px;align-items:flex-start;text-align:left}
+  .ho-main h1{letter-spacing:-.8px}
+  .ho-form{padding:18px}
+  .ho-form label{font-size:19px;line-height:25px}
+  .ho-cta{width:100%}
+  .ho-ticks{justify-content:flex-start;flex-direction:column;gap:8px}
+  .ho-prices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ho-prices a{border-radius:10px;font-size:14px}
+}

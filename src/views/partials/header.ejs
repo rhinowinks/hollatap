@@ -12,7 +12,7 @@
         <form method="post" action="/logout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn small" type="submit">Sign out</button></form>
       <% } else { %>
         <a href="/for-teams">For companies</a>
-        <a href="/#nfc">Tap card</a>
+        <a href="/welcome#nfc">Tap card</a>
         <a class="nav-opt" href="/upgrade">Pricing</a>
         <a class="nav-opt" href="/blog">Blog</a>
         <a class="nav-opt" href="<%= config.demoBookingUrl %>" target="_blank" rel="noopener">Book a demo</a>
@@ -38,7 +38,7 @@
           <% } else { %>
             <a class="mnav-login" href="/login">Log in</a>
             <a href="/for-teams">For companies</a>
-            <a href="/#nfc">NFC tap card</a>
+            <a href="/welcome#nfc">NFC tap card</a>
             <a href="/upgrade">Pricing</a>
             <a href="/blog">Blog</a>
             <a href="/instant">Instant Card</a>

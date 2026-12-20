@@ -104,14 +104,26 @@ async function pngLogo() {
   const ok = (m) => console.log('  ✓', m);
   try {
     // Public pages
-    for (const u of ['/', '/instant', '/upgrade', '/privacy', '/terms', '/affiliates', '/for-teams', '/demo']) {
+    for (const u of ['/', '/welcome', '/instant', '/upgrade', '/privacy', '/terms', '/affiliates', '/for-teams', '/demo']) {
       const r = await new Client().get(u);
       assert.strictEqual(r.status, 200, u);
     }
     {
       const home = await new Client().get('/');
       assert(!home.text.includes('googletagmanager') && !/googletagmanager/.test(home.headers.get('content-security-policy') || ''), 'no Google tag until its IDs are set');
-      assert(/<svg/.test(home.text) && /The HollaTap NFC tap card/.test(home.text) && /₦15,000/.test(home.text), 'home has demo QR and NFC section');
+      assert(/What is your name\?/.test(home.text) && /action="\/signup"/.test(home.text) && /name="name"/.test(home.text), 'home asks for a name and goes to sign-up');
+      assert(/₦15,000/.test(home.text) && /ho-slide/.test(home.text) && /href="\/welcome"/.test(home.text), 'home has prices, photos and a link to the tour');
+      const tour = await new Client().get('/welcome');
+      assert(/<svg/.test(tour.text) && /The HollaTap NFC tap card/.test(tour.text) && /rel="canonical" href="[^"]*\/welcome"/.test(tour.text), 'old home lives at /welcome');
+      const nm = new Client();
+      const su = await nm.get('/signup?name=Ada%20Okafor');
+      assert(/Nice to meet you, Ada\./.test(su.text), 'sign-up greets by name');
+      const lr = await nm.login('ada.offer@example.com');
+      assert.strictEqual(lr.location, '/cards/new');
+      const ada = await db('users').where({ email: 'ada.offer@example.com' }).first();
+      assert.strictEqual(ada.name, 'Ada Okafor', 'name from home page saved');
+      const ce = await nm.get('/cards/new');
+      assert(/value="Ada Okafor"/.test(ce.text), 'card form prefilled with the name');
       const v = await new Client().get('/demo/contact.vcf');
       assert(/FN:HollaTap/.test(v.text) && /PHOTO/.test(v.text), 'demo vcf');
     }
@@ -123,7 +135,7 @@ async function pngLogo() {
       const t = await new Client().get('/login/company');
       assert(/Company admin/.test(t.text) && /data-panel="company"/.test(t.text), 'company tab');
     }
-    ok('public pages load (home, for-teams, live demo card + vcf), Enterprise quote form, login tabs');
+    ok('public pages load (offer home + name sign-up, /welcome tour, for-teams, live demo card + vcf), Enterprise quote form, login tabs');
 
     // Affiliate signs up and joins programme
     const aff = new Client();

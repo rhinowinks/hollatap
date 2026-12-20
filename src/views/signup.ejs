@@ -1,7 +1,9 @@
 <%- include('partials/header') %>
 <% const tab = typeof active !== 'undefined' ? active : 'personal'; const li = typeof loggedIn !== 'undefined' && loggedIn; %>
 <section class="auth-wrap"><div class="auth-grid"><%- include('partials/auth-side', { sideTitle: 'Two minutes to a card people actually keep.' }) %><div class="auth-main"><div class="auth">
-  <h1>Sign up free</h1>
+  <% const _fn = typeof firstName !== 'undefined' ? firstName : ''; %>
+  <h1><%= _fn && tab === 'personal' ? `Nice to meet you, ${_fn}.` : 'Sign up free' %></h1>
+  <% if (_fn && tab === 'personal') { %><p class="muted" style="margin-top:-6px">One more step: your email, so you can log in and edit your card.</p><% } %>
   <% if (!li) { %>
   <div class="tabs" role="tablist" aria-label="Who is the account for?">
     <a role="tab" href="/signup" data-tab="personal" aria-selected="<%= tab === 'personal' %>" class="<%= tab === 'personal' ? 'on' : '' %>">For me</a>

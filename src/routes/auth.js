@@ -30,6 +30,12 @@ async function sendCode(email, purpose) {
   return true;
 }
 
+// A name typed on the home page, kept until the account exists.
+function cleanName(v) {
+  const s = String(v || '').replace(/[<>\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  return s.length >= 2 ? s : '';
+}
+
 async function createUser(email, { industry, optIn, ref, username, passwordHash, googleSub, source, landing, viaCard } = {}) {
   const via = viaCard ? await db('cards').where({ id: Number(viaCard) }).first() : null;
   let referredBy = null;
@@ -69,9 +75,15 @@ async function createUser(email, { industry, optIn, ref, username, passwordHash,
 function startSession(req, user, keep90) {
   const next = safeNext(req.session.next);
   const ref = req.session.ref;
+  const prefillName = req.session.prefillName;
   // fresh session on log-in
   for (const k of Object.keys(req.session)) delete req.session[k];
   req.session.uid = user.id;
+  // The name they typed on the home page becomes their account name, if they don't have one yet.
+  if (prefillName && !user.name) {
+    user.name = prefillName;
+    db('users').where({ id: user.id }).whereNull('name').update({ name: prefillName }).catch(() => {});
+  }
   if (keep90) req.session.keep90 = true;
   req.sessionOptions.maxAge = (keep90 ? 90 : 30) * 24 * 3600 * 1000;
   void ref;
@@ -89,10 +101,18 @@ router.get('/login', (req, res) => {
   render(res, 'login', 'Log in', { email: req.query.email || '' });
 });
 
-router.get('/signup', (req, res) => {
+router.get('/signup', async (req, res) => {
   if (req.query.for === 'company' || req.query.for === 'team') return res.redirect('/signup/company');
-  if (req.user) return res.redirect('/dashboard');
-  render(res, 'signup', 'Create your free account', { email: req.query.email || '', seoTitle: 'Create a Free Digital Business Card | HollaTap', description: 'Sign up free and make your digital business card with QR code in 2 minutes. 14 days of Pro free, no bank card needed.', canonical: '/signup' });
+  const name = cleanName(req.query.name);
+  if (name) req.session.prefillName = name;
+  if (req.user) {
+    if (name && !req.user.name) {
+      await db('users').where({ id: req.user.id }).update({ name });
+      return res.redirect('/cards/new');
+    }
+    return res.redirect('/dashboard');
+  }
+  render(res, 'signup', 'Create your free account', { email: req.query.email || '', firstName: (req.session.prefillName || '').split(' ')[0], seoTitle: 'Create a Free Digital Business Card | HollaTap', description: 'Sign up free and make your digital business card with QR code in 2 minutes. 14 days of Pro free, no bank card needed.', canonical: '/signup' });
 });
 
 router.get('/signup/company', (req, res) => {

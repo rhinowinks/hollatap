@@ -1,0 +1,63 @@
+<%- include('partials/header') %>
+<%
+  const P = config.pricing;
+  const slides = [
+    ['businessman-laptop', 'center 30%'],
+    ['hand-with-phone', 'center 45%'],
+    ['hollatap-nfc-cards', 'center'],
+    ['colleagues-laptops', 'center 30%'],
+    ['native-attire', 'center 20%'],
+    ['young-professional', 'center 25%'],
+    ['woman-office', 'center 30%'],
+  ];
+%>
+<section class="ho" aria-labelledby="ho-title">
+  <div class="ho-bg" aria-hidden="true">
+    <% slides.slice().reverse().forEach(([img, pos], k) => { const i = slides.length - 1 - k; %>
+    <img class="ho-slide" src="/img/home/<%= img %>.webp" alt="" style="object-position:<%= pos %>;animation-delay:<%= i * 6 %>s" <%= i === 0 ? 'fetchpriority=high' : 'loading=lazy' %>>
+    <% }) %>
+    <div class="ho-shade"></div>
+  </div>
+
+  <% if (founding.open) { %>
+  <div class="ho-ribbon">
+    <span>Founding offer: Pro for <%= naira(P.proFounding) %> for your first year, not <%= naira(P.proAnnual) %>.</span>
+    <span class="ho-count" data-ends="<%= founding.ends.toISOString() %>" data-label="<%= founding.endsLabel.replace(/ \d{4}$/, '') %>">Ends <%= founding.endsLabel %></span>
+  </div>
+  <% } %>
+
+  <div class="ho-main">
+    <h1 id="ho-title">Get saved in their phone in 3 seconds.</h1>
+    <p class="ho-sub">Your free digital business card, live in 2 minutes. They tap or scan, and your number is saved. No app, no paper, no "let me find a pen".</p>
+
+    <form class="ho-form" method="get" action="/signup">
+      <label for="ho-name">Get started. What is your name?</label>
+      <div class="ho-row">
+        <input id="ho-name" name="name" type="text" required maxlength="80" autocomplete="name" placeholder="Your full name">
+        <button type="submit" class="ho-cta">Make my free card</button>
+      </div>
+      <p class="ho-note">Free for life. Next: your email, then your card is live.</p>
+    </form>
+
+    <ul class="ho-ticks">
+      <li><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#14B8A6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>Works on every phone</li>
+      <li><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#14B8A6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>WhatsApp button built in</li>
+      <li><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#14B8A6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg><%= P.refundWindowDays %>-day money back on Pro</li>
+    </ul>
+  </div>
+
+  <div class="ho-prices">
+    <a href="/signup"><b>Prices:</b> Free <b><%= naira(0) %></b> for life</a>
+    <% if (founding.open) { %>
+    <a class="hot" href="/upgrade">Pro <s><%= naira(P.proAnnual) %></s> <b><%= naira(P.proFounding) %></b> first year</a>
+    <% } else { %>
+    <a href="/upgrade">Pro <b><%= naira(P.proAnnual) %></b> / year</a>
+    <% } %>
+    <a href="/for-teams">Companies <b><%= naira(P.teamSeat) %></b> per staff / year</a>
+    <a href="/checkout/nfc">Tap (NFC) card <b><%= naira(P.nfcCard) %></b></a>
+  </div>
+
+  <p class="ho-more"><a href="/welcome">See how HollaTap works</a></p>
+</section>
+<script src="/js/offer.js?v=<%= v %>" defer></script>
+<%- include('partials/footer') %>

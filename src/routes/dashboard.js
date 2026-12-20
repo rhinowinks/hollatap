@@ -94,7 +94,9 @@ router.get('/cards/new', requireUser, async (req, res) => {
     req.session.flash = { type: 'warn', text: plan === 'free' ? 'The free plan has two cards. For more cards, upgrade to Pro (up to 5 cards) or set up a Teams account for your staff.' : `Your plan allows ${limits.cards} cards.` };
     return res.redirect('/upgrade');
   }
-  res.render('card-edit', { title: 'Create your card', card: { template: 'classic', accent: '#0F1B2D', mode: 'profile', links_json: '[]' }, isNew: true, plan, limits, TEMPLATES, MODES, error: null });
+  const hasCard = await db('cards').where({ user_id: req.user.id }).first();
+  const full_name = hasCard ? undefined : (req.user.name || undefined);
+  res.render('card-edit', { title: 'Create your card', card: { template: 'classic', accent: '#0F1B2D', mode: 'profile', links_json: '[]', full_name }, isNew: true, plan, limits, TEMPLATES, MODES, error: null });
 });
 
 router.post('/cards', requireUser, upload.single('logo'), csrf.after, async (req, res) => {
