@@ -77,6 +77,9 @@ config.limits = {
 };
 
 config.smsEnabled = !!config.termii.apiKey;
+// Link with the Rhinowinks Team Portal (crm.rhinowinks.xyz): one shared key, set on Render on both sides.
+// Without it the link endpoints answer 503 and nothing is shared.
+config.crmLink = { key: String(env('CRM_LINK_KEY', '')), portalUrl: String(env('CRM_PORTAL_URL', 'https://crm.rhinowinks.xyz')) };
 // Growth targets shown on the investor page. Progress is shown as totals and weekly pace, never a daily quota.
 config.targets = {
   start: process.env.TARGET_START || '2026-12-13',

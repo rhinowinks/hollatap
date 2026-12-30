@@ -85,7 +85,8 @@
         <form method="post" action="/admin/contacts/<%= c.id %>/activity" class="pform">
           <input type="hidden" name="_csrf" value="<%= csrf %>">
           <fieldset class="ct-types"><legend>What did you do?</legend>
-            <% C.ACTIVITY_TYPES.forEach(([k, l], i) => { %><label><input type="radio" name="type" value="<%= k %>" <%= i === 0 ? 'checked' : '' %>><span><%- include('_icon', { name: (TYPE[k] || TYPE.note)[0] }) %><%= l %></span></label><% }) %>
+            <p class="muted" style="margin:0 0 6px">Calls are logged in the Team Portal with its Call button and show here by themselves.</p>
+            <% C.MANUAL_TYPES.forEach(([k, l], i) => { %><label><input type="radio" name="type" value="<%= k %>" <%= i === 0 ? 'checked' : '' %>><span><%- include('_icon', { name: (TYPE[k] || TYPE.note)[0] }) %><%= l %></span></label><% }) %>
           </fieldset>
           <div class="pf"><label for="sum">What happened?</label><textarea id="sum" name="summary" rows="3" placeholder="Called <%= c.name.split(' ')[0] %>. Wants cards for 40 sales staff. Send the Teams price by Friday." required></textarea></div>
           <div class="ct-row">

@@ -260,7 +260,7 @@ router.post('/admin/contacts/:id', need('contacts'), async (req, res) => {
 
 router.post('/admin/contacts/:id/activity', need('contacts'), async (req, res) => {
   const c = await loadContact(req, res); if (!c) return;
-  const type = crm.ACTIVITY_TYPES.some((t) => t[0] === req.body.type) ? req.body.type : 'note';
+  const type = crm.MANUAL_TYPES.some((t) => t[0] === req.body.type) ? req.body.type : 'note';
   const summary = clean(req.body.summary, 4000);
   if (!summary) { flash(req, 'warn', 'Write what happened first.'); return res.redirect(`/admin/contacts/${c.id}`); }
   await crm.log(c.id, req.user.id, type, summary);

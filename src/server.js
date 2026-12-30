@@ -53,6 +53,8 @@ app.use('/webhooks', require('./routes/webhooks'));
 
 app.use(express.urlencoded({ extended: false, limit: '200kb' }));
 app.use(express.json({ limit: '200kb' }));
+// Server-to-server link with the Rhinowinks Team Portal (key-checked JSON, no session, no CSRF).
+app.use('/api/crm-link', require('./routes/crmlink'));
 app.use(
   cookieSession({
     name: 'ht_sess',

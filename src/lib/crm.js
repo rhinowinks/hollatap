@@ -20,6 +20,8 @@ const SOURCES = [
 const ACTIVITY_TYPES = [
   ['call', 'Call'], ['whatsapp', 'WhatsApp'], ['email', 'Email'], ['sms', 'SMS'], ['visit', 'Visit'], ['meeting', 'Meeting'], ['social', 'Social DM'], ['note', 'Note'],
 ];
+// Calls are logged only in the Team Portal (CRM); they reach the timeline here through the link, so staff can't add them by hand.
+const MANUAL_TYPES = ACTIVITY_TYPES.filter(([k]) => k !== 'call');
 const LOST_REASONS = ['Price', 'Timing', 'Chose a competitor', 'No budget', 'No reply', 'Not a fit', 'Other'];
 const label = (list, key) => (list.find((x) => x[0] === key) || [key, key])[1];
 
@@ -345,7 +347,7 @@ const SIGNUP_STAGES = [
 
 module.exports = {
   grantOffer, activeOffer, offerText, runReminders, REMINDERS, stageFilter, SIGNUP_STAGES,
-  CONTACT_STAGES, DEAL_STAGES, PRODUCTS, SOURCES, ACTIVITY_TYPES, LOST_REASONS, label,
+  CONTACT_STAGES, DEAL_STAGES, PRODUCTS, SOURCES, ACTIVITY_TYPES, MANUAL_TYPES, LOST_REASONS, label,
   roleOf, can, CAN, upsertFromUser, upsertFromEnquiry, syncAll, log, applySegment, planSubquery, segmentFrom, SEGMENT_KEYS,
   fill, unsubToken, flyerToken, flyerUrl, sendToContact, getSetting, setSetting, seedDefaults, runOccasions,
 };

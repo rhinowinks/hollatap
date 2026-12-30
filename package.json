@@ -7,7 +7,7 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "migrate": "knex migrate:latest",
-    "test": "node test/smoke.js && node test/google-tag.js"
+    "test": "node test/smoke.js && node test/google-tag.js && node test/crm-link.js"
   },
   "license": "UNLICENSED",
   "dependencies": {
