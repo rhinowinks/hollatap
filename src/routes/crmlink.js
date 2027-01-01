@@ -1,7 +1,7 @@
 // Link with the Rhinowinks Team Portal (crm.rhinowinks.xyz).
 // Server to server only: every request must carry the shared key in the X-Link-Key header.
 // Customer details travel only in POST bodies over HTTPS, never in links or URLs.
-//   POST /api/crm-link/feed   { since }  -> sign-ups, paying accounts, trials, renewals, money in, enquiries, NFC orders
+//   POST /api/crm-link/feed   { since }  -> sign-ups, paying accounts, trials, renewals, money in, enquiries, NFC orders, free Pro accounts
 //   POST /api/crm-link/calls  { calls }  -> calls logged in the Team Portal, added to the matching contact's timeline
 const crypto = require('crypto');
 const express = require('express');
@@ -72,6 +72,28 @@ router.post('/feed', async (req, res, next) => {
       money_month_naira: Number(((await db('payments').where({ status: 'success', is_demo: false }).where('paid_at', '>=', monthStart).sum({ s: 'amount_naira' }).first()) || {}).s || 0),
       enquiries_open: await n(db('enquiries').where({ is_demo: false, status: 'new' })),
       nfc_open: await n(db('nfc_orders').where({ is_demo: false }).whereNot('status', 'delivered')),
+    };
+
+    // Free Pro accounts (the Q1 2027 giveaway): on Pro or Team today with no successful payment ever.
+    // Users per account = the account plus anyone in the company team it owns (up to 5 in the offer).
+    const paidIds = new Set((await db('payments').where({ status: 'success', is_demo: false }).distinct('user_id')).map((r) => r.user_id));
+    const proUsers = (await real().whereIn('plan', ['pro', 'team']).select('id', 'team_id', 'last_seen_at', 'created_at')).filter((u) => !paidIds.has(u.id));
+    const proIds = proUsers.map((u) => u.id);
+    const withCard = new Set(proIds.length ? (await db('cards').whereIn('user_id', proIds).distinct('user_id')).map((r) => r.user_id) : []);
+    const owned = proIds.length ? await db('teams').whereIn('owner_id', proIds).select('id', 'owner_id') : [];
+    const teamSize = {};
+    if (owned.length) {
+      const sizes = await db('users').whereIn('team_id', owned.map((t) => t.id)).groupBy('team_id').select('team_id').count({ n: '*' });
+      const byTeam = {}; sizes.forEach((r) => { byTeam[r.team_id] = Number(r.n); });
+      owned.forEach((t) => { teamSize[t.owner_id] = Math.max(1, byTeam[t.id] || 1); });
+    }
+    const ago30 = new Date(now.getTime() - 30 * 864e5);
+    totals.pro = {
+      given: proUsers.length,
+      activated: proUsers.filter((u) => withCard.has(u.id) && u.last_seen_at).length,
+      users: proUsers.reduce((s, u) => s + (teamSize[u.id] || 1), 0),
+      active30: proUsers.filter((u) => new Date(u.created_at) <= ago30 && u.last_seen_at && new Date(u.last_seen_at) >= ago30).length,
+      ids: proIds.slice(0, 20000),
     };
 
     res.json({
